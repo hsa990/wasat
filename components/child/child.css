@@ -1,0 +1,173 @@
+.child-top { position: fixed; z-index: 20; inset-block-start: 16px; inset-inline-start: 16px; display: flex; gap: 8px; }
+.child-top .btn { min-height: 48px; padding: 6px 16px; border-radius: 14px; }
+
+/* One screen gives way to the next in the reading direction: onward from the right, back from the left. */
+@media (prefers-reduced-motion: no-preference) {
+  .child-in { animation: child-in 260ms var(--ease-enter) backwards; }
+  .panel-foot.child-in { animation-delay: 40ms; }
+  .child-panel, .child-panel[data-way] { animation: child-rise 320ms var(--ease-enter) backwards; }
+  .child-panel[data-way] { animation-name: child-caption; }
+  .child-panel[data-way] .child-in { animation: none; }
+  .child-panel[data-calm], .child-panel[data-calm] .child-in { animation-duration: 0s; animation-delay: 0s; }
+}
+@keyframes child-in { from { opacity: 0; transform: translateX(var(--from, 0px)); } }
+@keyframes child-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes child-caption { from { opacity: 0; transform: translateY(8px); } }
+
+.child-panel { bottom: var(--keyboard, 0px); max-height: min(62svh, var(--visible, 100svh) - 72px); }
+.child-panel::after { content: ""; position: absolute; inset-inline: 0; top: calc(100% - 1px); height: 60vh; background: var(--color-paper); }
+.child-panel .panel-body { font-size: 1.25rem; line-height: 1.65; outline-offset: -4px; overflow-x: hidden; }
+/* Only the child's and parents' own words may break inside a word. */
+.child-panel .whitespace-pre-wrap { overflow-wrap: anywhere; }
+.child-panel .panel-foot { border-block-start: 2px solid transparent; transition: border-color 150ms; }
+.child-panel[data-more="true"] .panel-foot { border-block-start-color: var(--color-rule); }
+.child-panel .panel-body:last-child { padding-block-end: max(20px, env(safe-area-inset-bottom)); }
+@media (max-height: 700px) and (max-width: 899px) {
+  .child-panel .panel-body { padding-block-start: 14px; line-height: 1.6; }
+  .child-panel .panel-body > .grid { gap: 8px; }
+  .child-panel .panel-foot { padding-block-start: 10px; }
+  .child-panel .child-tile { min-height: 60px; padding-block: 3px 2px; gap: 1px; }
+  .child-panel .child-reply { min-height: 64px; font-size: 1.125rem; }
+  .child-reply svg { width: 36px; height: 36px; }
+  .child-panel .child-tile > svg { width: 40px; height: 40px; }
+  .child-panel .panel-body:not(:last-child) { padding-block-end: 6px; }
+}
+/* The numbers to call come first: on a phone this sheet may stand taller, so 911 is never under the button. */
+@media (max-width: 899px) {
+  .child-panel:has(.child-help) .panel-body { padding-block-start: 20px; line-height: 1.55; }
+  .child-panel:has(.child-help) .panel-body > .grid { gap: 10px; }
+  .child-panel:has(.child-field, .child-paper) .panel-body > .grid { gap: 12px; }
+  .child-panel:has(.child-help) :is(h1 + p, h2) { font-size: 1.125rem; line-height: 1.5; }
+  .child-help { gap: 8px; }
+  .child-help .child-choice { min-height: 56px; padding-inline: 16px; }
+}
+@media (max-width: 899px) and (min-height: 521px) {
+  .child-panel:has(.child-help) { max-height: min(82svh, var(--visible, 100svh) - 72px); }
+  /* With an answer waiting, the promise and 116111 below it still stay in view. */
+  .child-panel:has(.child-reply) { max-height: min(78svh, var(--visible, 100svh) - 72px); }
+  .child-panel:has(.child-paper) { max-height: min(68svh, var(--visible, 100svh) - 72px); }
+}
+/* Little height: the three numbers stand side by side, right under the heading, so 911 is in view without scrolling. */
+@media (max-height: 600px) {
+  .child-panel:has(.child-help) .panel-body { padding-block-start: 12px; }
+  .child-panel:has(.child-help) .panel-body > .grid { gap: 8px; }
+  .child-panel:has(.child-help) h1 { order: -2; font-size: 1.5rem; }
+  .child-panel:has(.child-help) .panel-body > .grid > :has(.child-help) { order: -1; gap: 6px; }
+  .child-panel:has(.child-help) h2 { font-size: 1.0625rem; line-height: 1.4; }
+  .child-panel .child-help { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .child-help .child-choice { height: 100%; min-height: 72px; justify-content: center; padding: 6px 4px; font-size: 1rem; line-height: 1.3; text-align: center; }
+  .child-help .child-choice svg { display: none; }
+  .child-help .child-choice bdi { display: block; font-size: 1.25rem; }
+  .child-help .child-choice small { font-size: 0.875rem; line-height: 1.3; }
+}
+/* Short or zoomed windows: words and actions scroll together, and only the main action stays in reach. */
+@media (max-height: 520px) {
+  .child-panel { max-height: calc(var(--visible, 100svh) - 68px); display: flex; overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 12px 84px; }
+  .child-panel::after { content: none; }
+  .child-panel .panel-body { flex: none; overflow: visible; }
+  .child-panel .panel-foot { display: contents; }
+  .child-panel .panel-foot > * { flex: none; margin: 0 20px 10px; }
+  .child-panel .panel-foot > :empty { margin: 0; }
+  .child-panel .panel-foot > :is(.btn-primary, :has(> .btn-primary)) { position: sticky; inset-block-end: 10px; z-index: 1; background-color: var(--color-paper); box-shadow: 0 0 0 10px var(--color-paper); }
+  .child-panel .panel-foot > .btn-primary { background-color: var(--color-amber); box-shadow: var(--edge), 0 0 0 10px var(--color-paper); }
+  .child-panel .child-field { max-height: none; }
+  .child-panel:has(.child-help) .panel-foot > .btn-primary { position: static; box-shadow: var(--edge); }
+}
+@media (max-height: 520px) and (max-width: 899px) { .child-top .btn { padding-inline: 10px; gap: 6px; } }
+@media (max-height: 520px) and (min-width: 900px) { .child-panel .panel-foot > :not(:empty) { margin-inline: 36px; } }
+@media (min-width: 900px) {
+  .child-top { inset-inline-start: 40px; }
+  .child-panel { inset-block: 80px 32px; max-height: calc(100svh - 112px); }
+  .child-panel::after { content: none; }
+  .child-panel .child-tile { min-height: 112px; }
+  .child-panel .child-tile > svg { width: 72px; height: 72px; }
+}
+/* On the way: the whole picture is free, with one line under it. */
+.child-panel[data-way] { inset: auto 0 max(32px, env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: calc(100vw - 32px); max-height: none; overflow: hidden; border-radius: 16px; background: var(--color-night); color: var(--color-ink); text-align: center; }
+.child-panel[data-way]::before, .child-panel[data-way]::after { content: none; }
+.child-panel[data-way] .panel-body, .child-panel[data-way] .panel-body:last-child { padding: 14px 24px; overflow: visible; }
+
+.child-choice { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; min-height: 60px; padding: 10px 18px; border: 2px solid var(--color-line); border-radius: 16px; background: var(--raised); font-size: 1.1875rem; font-weight: 600; line-height: 1.4; text-align: start; }
+@media (hover: hover) { .child-panel:not([data-fresh]) .child-choice:hover { border-color: var(--color-ink); background: var(--color-paper); } }
+.child-choice:focus-visible { border-radius: 16px; }
+.child-choice small { display: block; font-size: 1rem; font-weight: 400; color: var(--color-ink-2); }
+.child-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.child-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.child-list > .child-pair { margin-block-end: 2px; }
+.child-parent { flex-direction: column; justify-content: center; gap: 6px; min-height: 112px; padding: 10px 8px; text-align: center; }
+.child-help .child-choice { padding-block: 6px; }
+.child-reply { min-height: 76px; font-size: 1.25rem; }
+
+.child-tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 84px; padding: 8px 4px 6px; border-radius: 16px; border: 3px solid transparent; font-size: 1.0625rem; font-weight: 500; line-height: 1.5; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease-enter); }
+@media (hover: hover) { .child-panel:not([data-fresh]) .child-tile:not([aria-pressed="true"]):hover { background: var(--color-paper-2); } }
+.child-tile:focus-visible { border-radius: 16px; }
+.child-tile[aria-pressed="true"] { background: var(--raised); border-color: var(--color-ink); font-weight: 600; }
+.child-tile .mark { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-ink); color: var(--color-paper); font-size: 1rem; font-weight: 600; line-height: 1; }
+
+.child-tale { font-size: 1.25rem; }
+@media (min-width: 900px) { .child-tale { font-size: 1.375rem; line-height: 1.75; } }
+.child-words { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.375rem; line-height: 1.75; }
+/* What a parent wrote, as large as a letter held in the hand. */
+.child-letter { font-size: 1.3125rem; }
+@media (min-width: 900px) { .child-letter { font-size: 1.5rem; } }
+.child-rule { border-block: 2px solid var(--color-rule); padding-block: 14px; }
+.child-paper { border: 1px solid var(--color-rule); border-radius: 10px; background: #fff; padding: 20px; }
+@media (max-width: 899px) { .child-paper { padding: 16px 20px; gap: 4px; } }
+.child-link { min-height: 48px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-align: start; }
+
+.child-hide { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--color-night); color: var(--color-paper); --focus: var(--color-amber); display: grid; }
+.child-hide-sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+.child-hide-words { background: var(--color-night); box-shadow: 0 0 28px 20px var(--color-night); }
+.child-hide .child-tile { background: var(--color-paper); min-height: 84px; }
+@media (hover: hover) { .child-hide .child-tile:hover { background: var(--color-paper-2); } }
+.child-hide .child-tile[aria-pressed="true"] { background: #fff; border-color: var(--color-amber); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .child-tile:active { transform: scale(0.97); }
+}
+/* Letter paper: the words sit on the ruled lines, and the lines scroll with them. */
+.child-field { --rule: 2.25rem; min-height: calc(3 * var(--rule) + 28px); max-height: calc(6 * var(--rule) + 28px); field-sizing: content; font-size: 1.375rem; line-height: var(--rule); overflow-y: auto; overflow-wrap: anywhere;
+  background-image: linear-gradient(transparent calc(var(--rule) - 1px), #eadbc0 0); background-size: 100% var(--rule); background-attachment: local; background-origin: content-box; }
+@media (min-width: 900px) { .child-field { min-height: calc(4 * var(--rule) + 28px); } }
+@media (max-height: 700px) { .child-field { --rule: 2rem; min-height: calc(3 * var(--rule) + 28px); } }
+.child-field::placeholder { color: var(--color-ink-2); opacity: 1; }
+
+/* ---------- Night ----------
+   The child's screens belong to the evening outside: no card, only the sky growing darker where the words stand.
+   What is written by hand (the letter being written, the letter that came) stays paper, and is the brightest thing here. */
+.child-panel { --color-paper: #1d1448; --color-paper-2: #33286b; --color-ink: #fff6e6; --color-ink-2: #cfc5ec; --color-line: #8b80b8; --color-rule: #43387c; --color-danger: #ffb3a6; --color-choice-edge: #120b33; --raised: #2b2160; --focus: var(--color-amber); color: var(--color-ink); }
+.child-panel :is(.child-field, .child-paper) { --color-paper: #fff6e6; --color-paper-2: #f8ead2; --color-ink: #241b47; --color-ink-2: #5a5078; --color-line: #8d83a8; --color-rule: #e6d6bb; --color-danger: #b3261e; background-color: #fffaf0; color: var(--color-ink); }
+.child-hide { --raised: #fff; }
+/* The secret pictures are drawn in ink, so each stands on its own little card. */
+.child-panel .child-tile { --color-ink: #241b47; --color-paper: #fff6e6; color: #241b47; background: #fff6e6; }
+.child-panel .child-tile[aria-pressed="true"] { background: #fff; border-color: var(--color-amber); }
+@media (hover: hover) { .child-panel:not([data-fresh]) .child-tile:not([aria-pressed="true"]):hover { background: #fff; } }
+.child-panel::before { background: var(--color-paper); border-block-start: 1px solid rgb(255 246 230 / 0.2); box-shadow: 0 -24px 60px -10px rgb(12 7 34 / 0.6); }
+@media (hover: hover) { .child-panel:not([data-fresh]) .child-choice:hover { background: var(--color-paper-2); } }
+@media (min-width: 900px) {
+  .child-panel { inset-inline-start: clamp(40px, 5vw, 96px); width: 500px; }
+  .child-panel::before { inset: -100vh -50vw -100vh -150px; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(to left, #1d1448 0, #1d1448 calc(100% - 250px), rgb(29 20 72 / 0.88) calc(100% - 150px), rgb(29 20 72 / 0)); }
+  .child-panel .panel-body { padding: 16px 4px; }
+  .child-panel .panel-foot { padding-inline: 4px; }
+  .child-panel h1 { font-size: 2.25rem; line-height: 1.35; }
+}
+.child-panel[data-open] { inset: 0; width: auto; max-height: none; margin: 0; display: block; overflow: hidden auto; }
+.child-panel[data-open]::before { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: linear-gradient(rgb(20 13 54 / 0.72), rgb(20 13 54 / 0) 24%, rgb(20 13 54 / 0) 76%, rgb(20 13 54 / 0.82)); }
+.child-panel[data-open]::after { content: none; }
+/* A phone on its side: the world stays in view behind the faces, and everything fits without scrolling. */
+@media (max-height: 520px) {
+  .child-panel[data-open] { background: none; }
+  .child-panel[data-open] .child-open { gap: 4px; padding-block-start: 14px; }
+  .child-panel[data-open] .child-open h1 { font-size: 1.5rem; }
+}
+.child-open { display: flex; flex-direction: column; gap: 10px; min-height: 100svh; padding: 76px 16px max(18px, env(safe-area-inset-bottom)); text-align: center; }
+.child-open h1 { font-size: clamp(1.75rem, 4vw, 3rem); font-weight: 700; line-height: 1.35; }
+.child-open > [role="group"] { margin-block-start: auto; }
+.child-open-foot { display: grid; gap: 8px; width: min(100%, 520px); margin-inline: auto; padding-block-end: 5px; }
+.child-open-foot p { min-height: 1.6em; font-size: 1.125rem; font-weight: 500; line-height: 1.6; }
+@media (max-width: 899px) { .child-open-foot p { display: grid; align-content: center; min-height: 3.2em; } }
+@media (min-width: 900px) {
+  .child-open { --color-paper: #fff6e6; justify-content: space-between; padding-block: 3.5svh 3.5svh; }
+  .child-open > [role="group"] { margin-block: auto; height: 62svh; }
+}
+.child-open { --color-paper: #fff6e6; }

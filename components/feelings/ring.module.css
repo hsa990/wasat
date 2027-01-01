@@ -1,0 +1,26 @@
+/* On a phone: two rows of four under the lantern. On wide windows: a column on each side of it. */
+.ring { --ball: clamp(46px, 14.5vw, 64px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 4px; }
+.one { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 4px 2px; border-radius: 18px; color: var(--color-paper); -webkit-tap-highlight-color: transparent; }
+.one:focus-visible { border-radius: 18px; }
+.ball { position: relative; display: block; width: var(--ball); aspect-ratio: 1; border-radius: 50%; }
+.ball svg { width: 100%; height: 100%; transition: opacity 200ms, transform 200ms var(--ease-enter); }
+/* The place a chosen feeling has left: an outline in its own colour. */
+.ball::before { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 3px dashed var(--tint); opacity: 0; transition: opacity 200ms; }
+.one[aria-pressed="true"] .ball::before { opacity: 0.9; }
+.one[aria-pressed="true"] .ball svg { opacity: 0; transform: scale(0.6); }
+.name { padding: 1px 12px; border-radius: 9px; font-weight: 600; font-size: 1.0625rem; line-height: 1.6; background: rgb(28 20 66 / 0.72); }
+.one[aria-pressed="true"] .name { color: var(--color-amber-ink); background: var(--tint); }
+@media (hover: hover) { .one:hover .name { background: var(--color-night); } .one[aria-pressed="true"]:hover .name { background: var(--tint); } }
+/* The world has lit the real ones. */
+:global(body:has(.stage[data-ready="true"])) .ring:not([data-flat]) .ball svg { opacity: 0; }
+@media (min-width: 900px) {
+  .ring { --ball: clamp(44px, 9.4svh, 92px); --gap: min(25.5svh, 19vw); position: absolute; inset-block: 0; margin-block: auto; height: 70svh; left: calc(var(--mid, 50vw) - var(--gap) - 52px); width: calc(var(--gap) * 2 + 104px);
+    grid-auto-flow: column; grid-template-columns: 104px 104px; grid-template-rows: repeat(4, 1fr); justify-content: space-between; gap: 0; }
+  .name { font-size: 1.125rem; }
+  .one:is(:nth-child(2), :nth-child(3)) { transform: translateX(2.6svh); }
+  .one:is(:nth-child(6), :nth-child(7)) { transform: translateX(-2.6svh); }
+}
+@media (max-height: 560px) { .name { font-size: 0.9375rem; line-height: 1.4; } .one { gap: 1px; padding-block: 1px; } }
+@media (forced-colors: active) { .one[aria-pressed="true"] { outline: 3px solid Highlight; } }
+/* Small phones: smaller lights, so the lantern above them stays in sight. */
+@media (max-width: 899px) and (max-height: 740px) { .ring { --ball: 42px; gap: 0 4px; } .name { font-size: 0.9375rem; line-height: 1.5; } .one { gap: 2px; padding-block: 2px; } }

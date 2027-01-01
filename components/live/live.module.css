@@ -1,0 +1,33 @@
+.page { display: flex; flex-direction: column; gap: 14px; height: 100svh; padding: 14px clamp(16px, 2.2vw, 36px) 20px; background: radial-gradient(90% 70% at 50% 110%, #4a3472, #1c1442 70%); }
+.top { display: flex; align-items: center; gap: 8px 22px; flex-wrap: wrap; padding-inline-end: 72px; }
+.home { display: grid; place-items: center; min-height: 48px; font-size: 1.5rem; font-weight: 700; color: var(--color-amber); text-decoration: none; }
+.top h1 { font-size: clamp(1.125rem, 1.7vw, 1.625rem); font-weight: 700; line-height: 1.4; }
+.news { margin-inline-start: auto; padding: 8px 18px; border-radius: 12px; font-weight: 500; line-height: 1.5; color: #e4dcfa; background: #2f2463; transition: background-color 200ms, color 200ms; }
+.news[data-on] { color: var(--color-amber-ink); background: var(--color-amber); font-weight: 600; }
+.row { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.3fr); gap: clamp(14px, 1.6vw, 26px); }
+.seat { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-inline: 6px; }
+.head h2 { font-size: 1.125rem; font-weight: 600; }
+.box { position: relative; flex: 1; min-height: 0; overflow: clip; border-radius: 26px; background: #120b33; box-shadow: 0 0 0 6px #0f0a2b, 0 30px 60px -24px rgb(6 3 20 / 0.9); transition: box-shadow 300ms var(--ease-enter); }
+.seat[data-lit] .box { box-shadow: 0 0 0 6px var(--color-amber), 0 0 90px -6px rgb(255 200 87 / 0.65); }
+.box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #1c1442; }
+/* The letter on its way from the child's screen to the parent's, with the lantern's light around it. Only `transform` and `opacity` move. */
+.sky { position: fixed; inset: 0; z-index: 5; overflow: clip; pointer-events: none; }
+.letter { position: absolute; top: -27px; left: -40px; width: 80px; opacity: 0; will-change: transform, opacity; }
+.letter::before { content: ""; position: absolute; inset: -64px -56px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 200 87 / 0.66), rgb(255 200 87 / 0.24) 48%, rgb(255 200 87 / 0)); }
+.letter svg { position: relative; display: block; width: 100%; border-radius: 5px; box-shadow: 0 12px 22px -8px rgb(28 20 66 / 0.65); }
+@media (prefers-reduced-motion: reduce) { .sky { display: none; } }
+.switch { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: #120b33; }
+.switch button { min-width: 64px; min-height: 44px; border-radius: 9px; font-weight: 600; color: var(--color-paper); }
+.switch button[aria-pressed="true"] { color: var(--color-ink); background: var(--color-paper); }
+/* One screen at a time on a phone, side by side by swiping. */
+@media (max-width: 899px) {
+  .page { padding-inline: 0; }
+  .top { padding-inline: 16px 72px; }
+  .news { margin: 0; flex: 1 0 100%; margin-inline-end: -56px; font-size: 1rem; }
+  .row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 16px 8px; }
+  .seat { flex: 0 0 calc(100vw - 48px); scroll-snap-align: center; }
+}
+/* A tablet, or a phone on its side: screens keep the width of a phone, so more than one is in view. */
+@media (min-width: 560px) and (max-width: 899px) { .seat { flex-basis: min(calc(100vw - 48px), 400px); scroll-snap-align: start; } .row { scroll-padding-inline: 16px; } .seat[data-seat="counsellor"] { flex-basis: min(calc(100vw - 48px), 560px); } }
+@media (max-height: 520px) and (max-width: 899px) { .page { height: auto; min-height: 100svh; } .box { flex: none; height: 620px; } }

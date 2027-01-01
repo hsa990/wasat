@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #1c1442;
+  --color-night-2: #2a2050;
+  --color-paper: #fff6e6;
+  --color-paper-2: #f8ead2;
+  --color-ink: #241b47;
+  --color-ink-2: #5a5078;
+  --color-line: #8d83a8;
+  --color-amber: #ffc857;
+  --color-amber-deep: #f2b233;
+  --color-amber-ink: #2a1c00;
+  --color-mum: #4f8fe8;
+  --color-dad: #ff8270;
+  --color-leaf: #23694b;
+  --color-danger: #b3261e;
+  --font-sans: var(--font-readex), "Segoe UI", Tahoma, sans-serif;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --breakpoint-wide: 900px;
+}
+
+/* Always written out, because CSS modules use them where Tailwind does not look. */
+@theme static {
+  --color-rule: #e6d6bb; /* hairlines only, never the edge of a control */
+  --color-alert: #fbe3dc;
+  --color-stone: #ead9bf;
+  --color-stone-edge: #b79a7c;
+  --color-amber-edge: #c98a1b;
+  --color-choice-edge: #d9c6a6;
+}
+
+/* The colour of the lantern's light on the paper. A screen may set it on its panel. */
+@property --lamp { syntax: "<color>"; inherits: true; initial-value: #ffc857; }
+
+@layer base {
+  html { background: var(--color-night); color: var(--color-ink); font-family: var(--font-sans); text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100svh; font-size: 1.0625rem; line-height: 1.7; overflow-x: clip; }
+  h1, h2, h3 { line-height: 1.35; font-weight: 600; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  h1:focus, h2:focus, [tabindex="-1"]:focus { outline: none; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--focus, var(--color-ink)); outline-offset: 3px; border-radius: 6px; box-shadow: var(--focus-edge, none); }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop { background: rgb(28 20 66 / 0.72); overflow: hidden; overscroll-behavior: contain; }
+}
+
+/* Quick presses on a choice must not mark its words. */
+.child-tile, .child-choice, .clay-choice { user-select: none; }
+/* Set by the small script in app/layout.tsx: the child's page is showing another screen than the first, or is hidden. Nothing is
+   seen until the right screen is there. */
+html[data-wait] :is(main, .stage, [data-demo-tools]) { visibility: hidden; }
+/* Without JavaScript the app cannot run, but the help lines still can be called. The home page works as it is. */
+.no-script { display: none; background: var(--color-night); }
+@media (scripting: none) {
+  [data-demo-tools], .stage + button { display: none; }
+  body:not(:has(#enter)) main { display: none; }
+  body:not(:has(#enter)) .no-script { display: grid; }
+}
+
+/* Inside /live the page around the frames has the tools. */
+html[data-framed] :is([data-demo-tools], .stage + button) { display: none; }
+
+@layer components {
+  .on-night { --focus: var(--color-amber); color: var(--color-paper); }
+  /* These float over a picture of any colour, so their ring carries its own dark edge on both sides. */
+  .on-night, .stage + button { --focus-edge: 0 0 0 9px var(--color-night); }
+
+  /* The one panel. Bottom sheet on narrow screens, inline-start column on wide ones. */
+  .panel { position: fixed; z-index: 10; inset-inline: 0; bottom: 0; max-height: 62svh; display: flex; flex-direction: column; isolation: isolate; transition: --lamp 600ms ease-out; }
+  /* The paper is its own layer, so it can glide to a new height without stretching the words. */
+  .panel::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 28px 28px 0 0; background: radial-gradient(80% 45% at 50% 0%, color-mix(in oklab, var(--lamp) 11%, var(--color-paper)), var(--color-paper) 70%) var(--color-paper); box-shadow: 0 -12px 32px -16px rgb(28 20 66 / 0.45); }
+  .panel-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px 20px 12px; min-height: 0; }
+  .panel-foot { padding: 12px 20px calc(max(16px, env(safe-area-inset-bottom)) + 5px); display: grid; gap: 10px; }
+  @media (min-width: 900px) {
+    .panel { inset-inline: 40px auto; inset-block: 0; margin-block: auto; height: fit-content; width: 460px; max-height: calc(100svh - 80px); }
+    .panel::before { border-radius: 24px; background-image: radial-gradient(90% 70% at 0% 62%, color-mix(in oklab, var(--lamp) 11%, var(--color-paper)), var(--color-paper) 70%); box-shadow: 0 28px 56px -24px rgb(28 20 66 / 0.55); }
+    .panel-body { padding: 36px 36px 16px; }
+    .panel-foot { padding: 12px 36px 37px; }
+  }
+  @media (min-height: 701px) { .panel-foot > .btn-primary:not(:last-child) { margin-block-end: 4px; } }
+  /* Small phones have no height to spare for the button's lower edge, so it takes its room from the margin. */
+  @media (max-height: 700px) and (max-width: 899px) { .panel-foot { padding-block-end: max(16px, env(safe-area-inset-bottom)); } }
+  /* Short or zoomed windows: give the words the space, not the picture. */
+  @media (max-height: 520px) {
+    .panel { max-height: calc(100svh - 64px); background: var(--color-paper); border-radius: 28px 28px 0 0; }
+    .panel::before { content: none; }
+  }
+  @media (max-height: 520px) and (min-width: 900px) { .panel { border-radius: 24px; } }
+  /* Shorter still (400% zoom): the words and the actions scroll together, so every action can be reached. */
+  @media (max-height: 400px) {
+    .panel { display: block; overflow-y: auto; overscroll-behavior: contain; }
+    .panel-body { overflow: visible; }
+  }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 24px; border-radius: 16px; font-weight: 600; line-height: 1.4; text-align: center; text-decoration: none; user-select: none; border: 2px solid transparent; transition: background-color 150ms, border-color 150ms, transform 150ms var(--ease-enter); }
+  .btn-child { min-height: 58px; font-size: 1.1875rem; }
+  .btn-primary { background: var(--color-amber); color: var(--color-amber-ink); }
+  .btn-primary:hover { background: var(--color-amber-deep); }
+  .btn-quiet { background: transparent; border-color: var(--color-line); color: var(--color-ink); }
+  .btn-quiet:hover { background: var(--color-paper-2); }
+  .btn-text { background: transparent; color: inherit; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; padding-inline: 12px; }
+  .on-night .btn-quiet, .btn-quiet.on-night { color: var(--color-paper); border-color: #a99fd0; background: var(--color-night); }
+  .on-night .btn-quiet:hover, .btn-quiet.on-night:hover { background: var(--color-night-2); }
+  @media (prefers-reduced-motion: no-preference) { .btn:active { transform: scale(0.98); } }
+
+  .field { width: 100%; background: #fff; border: 2px solid var(--color-line); border-radius: 14px; padding: 12px 16px; line-height: 1.7; resize: none; }
+  .field:focus-visible { outline-offset: 1px; border-color: var(--color-ink); border-radius: 14px; }
+  .field[aria-invalid="true"] { border-color: var(--color-danger); }
+  .note-error { color: var(--color-danger); font-weight: 500; display: flex; gap: 8px; align-items: flex-start; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enter { animation: enter 300ms var(--ease-enter) both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+  }
+
+  /* Windows that open over the page. They stay displayed until they have faded out. */
+  dialog, [popover] { opacity: 0; transform: translateY(8px); transition: opacity 150ms var(--ease-exit), transform 150ms var(--ease-exit), display 150ms allow-discrete, overlay 150ms allow-discrete; }
+  dialog[open], [popover]:popover-open { opacity: 1; transform: none; transition-duration: 200ms; transition-timing-function: var(--ease-enter); }
+  dialog::backdrop { opacity: 0; transition: opacity 150ms, display 150ms allow-discrete, overlay 150ms allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; transition-duration: 200ms; }
+  @starting-style {
+    dialog[open], [popover]:popover-open { opacity: 0; transform: translateY(8px); }
+    dialog[open]::backdrop { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    dialog, [popover] { transform: none; }
+    dialog, [popover], dialog[open], [popover]:popover-open, dialog::backdrop, dialog[open]::backdrop { transition-duration: 100ms; }
+    @starting-style { dialog[open], [popover]:popover-open { transform: none; } }
+  }
+}
+
+/* Pressable clay: a solid lower edge that shortens under the finger. Only on the panel; the counsellor's tool stays flat.
+   Outside the layers, so it also holds over the screens' own press and transition rules. White choices add .clay-choice. */
+.panel :is(.btn-primary, .clay-choice) { --press: cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: var(--edge), var(--focus-edge, 0 0 #0000); transition: background-color 150ms, border-color 150ms, transform 180ms var(--press), box-shadow 180ms var(--press); }
+.panel .btn-primary { --edge: inset 0 2px 0 #ffe1a0, 0 5px 0 var(--color-amber-edge); }
+.panel .clay-choice { --edge: 0 4px 0 var(--color-choice-edge); }
+.panel :is(.btn-primary, .clay-choice):active:not([aria-disabled="true"]) { transform: translateY(4px); transition-duration: 150ms, 150ms, 60ms, 60ms; transition-timing-function: ease-out; }
+.panel .btn-primary:active:not([aria-disabled="true"]) { --edge: inset 0 2px 0 #ffe1a0, 0 1px 0 var(--color-amber-edge); }
+.panel .clay-choice:active:not([aria-disabled="true"]) { --edge: 0 1px 0 var(--color-choice-edge); }
+@media (prefers-reduced-motion: reduce) { .panel :is(.btn-primary, .clay-choice):active:not([aria-disabled="true"]) { transform: none; } }

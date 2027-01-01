@@ -1,0 +1,59 @@
+.stage { position: fixed; inset: 0; height: 100lvh; z-index: 0; overflow: hidden; pointer-events: none; contain: strict; --top: #1f1a55; --mid: #4d3f92; --low: #c2708f; --band: #ffb57e; --hill-a: #7a6392; --hill-b: #4c5a80; --grass: #35615f; --grass-2: #4a7a68; --leaf: #2f6b5f; --star: 0.55; background: linear-gradient(to bottom, var(--top), var(--mid) 26%, var(--low) 46%, var(--band) 58%, var(--grass) 58%); }
+.stage[data-sky="night"] { --top: #100d33; --mid: #231e5c; --low: #4a4393; --band: #8a6fa8; --hill-a: #4d4585; --hill-b: #343564; --grass: #27405a; --grass-2: #315560; --leaf: #214a52; --star: 0.9; }
+.stage[data-sky="dawn"] { --top: #5d7fcb; --mid: #a5a9e4; --low: #ffc3b4; --band: #ffe0a6; --hill-a: #b9a3c4; --hill-b: #8c98b8; --grass: #6f9f7c; --grass-2: #88b583; --leaf: #4d8a6b; --star: 0; }
+.stage[data-shot="still"] { background: linear-gradient(to bottom, #100d33, #231e5c); --star: 0.9; }
+.stage[hidden] { display: none; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* On phones: under the top buttons and above the sheet, as in 3D. */
+.picture { position: absolute; inset: 72px auto auto 0; width: 100%; height: calc(40% - 72px); min-height: 120px; overflow: visible; }
+.stage[data-shot="film"] .picture, .stage[data-shot="still"] .picture { top: 0; height: 100%; }
+@media (min-width: 900px) {
+  .picture { top: 0; width: calc(100% - 500px); height: 100%; }
+  .stage[data-shot="film"] .picture, .stage[data-shot="still"] .picture { width: 100%; }
+}
+.below { display: none; }
+.stage[data-shot="still"] .below { display: inline; }
+.stage[data-shot="still"] .place { display: none; }
+.stage[data-ready="true"] .picture { display: none; }
+/* Without 3D the lantern still goes where it was sent, and that house's window answers. The same distance for both. */
+.lantern { transition: transform 900ms cubic-bezier(0.45, 0, 0.2, 1); }
+.stage[data-at="mum"] .lantern { transform: translate(-158px, -4px) scale(0.8); }
+.stage[data-at="dad"] .lantern { transform: translate(158px, -4px) scale(0.8); }
+.stage[data-at="counsellor"] .lantern { transform: translate(0, -34px) scale(0.7); }
+.glow { transition: opacity 600ms; opacity: 0.55; }
+.stage[data-at="mum"] .glow[data-of="mum"], .stage[data-at="dad"] .glow[data-of="dad"] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .lantern, .glow { transition: none; } }
+.stage[data-ready="true"] { background: #1c1442; }
+
+/* A picture of the real scene at the start of the film, laid out as the engine frames it: by width on tall windows; on wide ones
+   by height, or by width when the window is nearly square. Drawn a little taller than the frame, so it still covers. */
+.poster { display: none; container-type: size; position: absolute; inset: 0; }
+.poster img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: auto; max-width: none; }
+.stage[data-shot="film"] .poster { display: block; }
+/* Further down the page only sky and ground are shown until the 3D is there: a drawing with another layout would be seen to change.
+   The drawing itself is for browsers that will never have the 3D, and it leaves before the gate comes. */
+.stage[data-shot="film"]:not([data-failed]) .poster + .picture { display: none; }
+/* Without 3D for good: the photograph lies over the drawing and gives way to it, and the morning of the gate comes up over both. */
+.stage[data-failed] .poster { z-index: 1; }
+.stage[data-failed]::before { content: ""; position: absolute; z-index: 2; inset: 0; opacity: 0; background: linear-gradient(#cdc8f0, #fbdcd2 24svh, #ffe3b8 60svh); transition: opacity 500ms; }
+.stage[data-failed][data-gate]::before { opacity: 1; }
+@supports not (animation-timeline: scroll()) { .stage[data-shot="film"]:not([data-sky="dusk"]) .poster { display: none; } }
+@supports (animation-timeline: scroll()) {
+  .stage[data-shot="film"] .poster { animation: poster-leaves linear both; animation-timeline: scroll(root); animation-range: 18svh 48svh; }
+}
+/* One after the other, so two different villages are never seen through each other. */
+@supports (animation-timeline: scroll()) {
+  .stage[data-shot="film"][data-failed] .poster { animation-range: 12svh 30svh; }
+  .stage[data-shot="film"][data-failed] .picture { animation: drawing-comes linear both; animation-timeline: scroll(root); animation-range: 30svh 50svh; }
+}
+@keyframes poster-leaves { to { opacity: 0; visibility: hidden; } }
+@keyframes drawing-comes { from { opacity: 0; } }
+.stage[data-ready="true"] .poster { visibility: hidden; }
+@media (min-width: 900px), (min-aspect-ratio: 1/1) { .poster img { width: auto; height: min(125cqh, 77.82cqw); } }
+
+.toggle { position: fixed; z-index: 20; top: 16px; inset-inline-end: 16px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; border: 2px solid #a99fd0; background: var(--color-night); color: var(--color-paper); --focus: var(--color-amber); transition: background-color 150ms; }
+.toggle:hover { background: var(--color-night-2); }
+/* With the system setting on, nothing moves by itself, so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) { .toggle { display: none; } }
+@media print { .stage, .toggle { display: none; } }
