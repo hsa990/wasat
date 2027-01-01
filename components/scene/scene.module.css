@@ -57,3 +57,23 @@
 /* With the system setting on, nothing moves by itself, so there is nothing to pause. */
 @media (prefers-reduced-motion: reduce) { .toggle { display: none; } }
 @media print { .stage, .toggle { display: none; } }
+
+/* Where the 3D cannot run: pictures of the same world (tests/poster/stills.mjs). The drawing stays underneath only if they cannot be loaded. */
+.stage[data-stills] .picture, .stage[data-stills]::before { display: none; }
+.stage[data-stills] .poster { z-index: auto; animation: none !important; }
+.reel { position: absolute; z-index: 1; inset: 0; container-type: size; opacity: 0; transition: opacity 300ms; }
+.reel[data-on] { opacity: 1; }
+.reel canvas { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: auto; max-width: none; }
+@media (min-width: 900px), (min-aspect-ratio: 1/1) { .reel canvas { width: auto; height: min(125cqh, 77.82cqw); } }
+/* --k is how large one unit of the picture is drawn: the scale the 3D camera would choose, and never too small to cover. --x, --y: where its middle goes. */
+.view { position: absolute; z-index: 1; max-width: none; transition: opacity 500ms cubic-bezier(0.16, 1, 0.3, 1); opacity: 1;
+  --x: 50vw; --y: calc((72px + var(--sheet, 45lvh) - 16px) / 2); --k: max(min((var(--sheet, 45lvh) - 88px) / 300, 100vw / 390), 50vw / 400, var(--y) / 400);
+  left: calc(var(--x) - 400 * var(--k)); top: calc(var(--y) - 400 * var(--k)); width: calc(800 * var(--k)); height: calc(1200 * var(--k)); }
+.view[data-whole] { --y: 50lvh; --k: max(min(100lvh / 844, 100vw / 390), 50vw / 400, 50lvh / 600); top: calc(var(--y) - 600 * var(--k)); }
+@starting-style { .view { opacity: 0; } }
+@media (min-width: 900px) {
+  .view { --x: calc(50vw - 305px); --y: 50lvh; --k: max(min(50lvh / 540, (50vw - 305px) / 655), (50vw + 305px) / 2200, 50lvh / 800);
+    left: calc(var(--x) - 1000 * var(--k)); top: calc(var(--y) - 800 * var(--k)); width: calc(3200 * var(--k)); height: calc(1600 * var(--k)); }
+  .view[data-whole] { --x: 50vw; --y: 50lvh; --k: max(min(50lvh / 540, 50vw / 960), 50vw / 1600, 50lvh / 800); left: calc(var(--x) - 1600 * var(--k)); top: calc(var(--y) - 800 * var(--k)); }
+}
+@media (prefers-reduced-motion: reduce) { .view, .reel { transition: none; } }

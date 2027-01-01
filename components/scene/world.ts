@@ -15,7 +15,7 @@ import { clamp, filmEmber, filmFeeling, filmLid, filmMeet, filmPose, filmStill, 
 export interface Stats { calls: number; triangles: number; dpr: number; fps: number; avgFrameMs: number; running: boolean; eye: number[]; lantern: number[] }
 export interface World { setActive(on: boolean): void; stats(): Stats; dispose(): void }
 /** `onReady` is told how long the picture takes to appear. `bleed` draws that much more above and below the frame, for the poster. */
-interface Options { bleed?: number; /** A camera of its own, for the pictures on the doors. */ pose?: Pose; onReady(ms: number): void; onLost(): void; onRestored(): void; onTooSlow(): void }
+interface Options { bleed?: number; /** A camera of its own, for the pictures on the doors. */ pose?: Pose; /** The free part of the picture, in place of the one the page leaves, for tests/poster/stills.mjs. */ region?: { l: number; t: number; w: number; h: number }; onReady(ms: number): void; onLost(): void; onRestored(): void; onTooSlow(): void }
 /** How far a house moves in close shots: enough to clear the picture on very wide windows too. */
 const ASIDE = 9;
 /** Seconds the letter takes to fold and drop into the lantern (components/child/flight.ts). The lid shuts on it then. */
@@ -237,6 +237,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   }
   function cut(to: number) { if (disposed) return; strip = to; renderer.setScissorTest(to < H); if (to < H) renderer.setScissor(0, H - to, W, to); lens.crop(to, H); }
   function region(full: boolean) {
+    if (opt.region) { cam.rl.g = opt.region.l; cam.rt.g = opt.region.t; cam.rw.g = opt.region.w; cam.rh.g = opt.region.h; return; }
     const bleed = opt.bleed ?? 0; cam.rl.g = 0; cam.rt.g = bleed; cam.rw.g = W; cam.rh.g = H - bleed * 2; if (full) return;
     if (!narrow()) { cam.rw.g = W - 610; return; }
     /* Small phones have no height to give away, and the tree may stand between the buttons. */

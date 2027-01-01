@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, scene, type Direction } from "./bus";
@@ -7,6 +8,8 @@ import css from "./scene.module.css";
 import { filmTod } from "./shots";
 import type { Stats, World } from "./world";
 
+/** Loaded only where the 3D cannot run. */
+const Stills = dynamic(() => import("./StillPlayer"), { ssr: false });
 const IDLE: Stats = { calls: 0, triangles: 0, dpr: 0, fps: 0, avgFrameMs: 0, running: false, eye: [], lantern: [] };
 declare global { interface Window { __wasat?: { scene: typeof scene; motion: typeof motion; stats: () => Stats } } }
 
@@ -89,7 +92,7 @@ export default function SceneHost() {
 
   return (
     <>
-      <div ref={host} aria-hidden className={`stage ${css.stage}`} data-shot={firstShot} data-sky="dusk" data-failed={failed || undefined} hidden={off} suppressHydrationWarning><Picture poster={path === "/" && (failed || firstShot === "film")} /></div>
+      <div ref={host} aria-hidden className={`stage ${css.stage}`} data-shot={firstShot} data-sky="dusk" data-failed={failed || undefined} hidden={off} suppressHydrationWarning><Picture poster={path === "/" && (failed || firstShot === "film")} />{failed && !off ? <Stills /> : null}</div>
       {off || failed || still ? null : <MotionToggle />}
     </>
   );

@@ -1,5 +1,7 @@
 # Wasat (وَسَط)
 
+Live: https://wasat-chi.vercel.app
+
 A place for a child between two homes. The child says how they feel and chooses who hears it, the parent gets help to reply without blame, and a family counsellor is told if something is worrying.
 
 A prototype by team SYNTRA. Everyone in it is fictional. Do not enter real children's data.
@@ -19,7 +21,7 @@ Out of the box the app runs on demo data kept in the browser tab, and the reply 
 
 ## How a change reaches the site
 
-1. Make a branch and push it. Vercel builds a preview link for it.
+1. Make a branch and push it. Vercel builds a preview link for it. Opening one needs a login to the Vercel team.
 2. Open a pull request. The `check` job builds the app and runs the tests.
 3. Merge into `main`. The live site updates by itself in a minute or two.
 
@@ -64,6 +66,12 @@ To try the screens against the server before the database exists, run `npm run d
 Write `analyseReply` in `lib/server/analyse.ts`. The child's name has already been removed from the text. If the model fails, throw: the parent is told that suggestions are off and can still send the reply. Before turning it on, add a limit on requests, because the address is public and each call costs money.
 
 `tests/data/` holds labelled phrases for measuring accuracy.
+
+## Browsers without 3D
+
+The 3D world needs graphics acceleration. Where a browser has it turned off, or the device is too slow, the app shows pictures of the same world instead, so every screen still works. To see that version, turn off "Use graphics acceleration when available" in Chrome's system settings.
+
+After any change to the 3D scene, run `node tests/poster/build.mjs` and `node tests/poster/stills.mjs`, and give the folder a new number in `components/scene/stills.ts`.
 
 ## Tests
 
