@@ -1,4 +1,4 @@
-// Usage: node tests/poster/stills.mjs [film-wide|film-narrow|wide|narrow]   Draws the pictures in public/stills that stand in where the 3D cannot run.
+// Usage: node tests/poster/stills.mjs [film-wide|film-tall|film-narrow|wide|narrow]   Draws the pictures in public/stills that stand in where the 3D cannot run.
 // Run it after any change to the scene, then give the folder a new number in components/scene/stills.ts. The site does not need to be running.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import { rolldown } from "rolldown";
 
 const at = (p) => fileURLToPath(new URL(p, import.meta.url)), ENTRY = at("./entry.ts"), only = process.argv[2];
 /** As in scene.module.css: the size drawn, the free part of it, and the size of the file. */
-const FILM = { "film-wide": { w: 2160, h: 1125, bleed: 112.5, out: [1600, 833], q: 0.74 }, "film-narrow": { w: 390, h: 940, bleed: 48, out: [700, 1687], q: 0.7 } };
+const FILM = { "film-wide": { w: 2160, h: 1125, bleed: 112.5, out: [1600, 833], q: 0.74 }, "film-tall": { w: 1446, h: 2200, bleed: 0, out: [1200, 1826], q: 0.7 }, "film-narrow": { w: 390, h: 940, bleed: 48, out: [700, 1687], q: 0.7 } };
 const APP = {
   wide: { w: 3200, h: 1600, part: { l: 345, t: 260, w: 1310, h: 1080 }, whole: { l: 640, t: 260, w: 1920, h: 1080 }, out: [2200, 1100], q: 0.8 },
   narrow: { w: 800, h: 1200, part: { l: 205, t: 250, w: 390, h: 300 }, whole: { l: 205, t: 178, w: 390, h: 844 }, out: [1200, 1800], q: 0.76 },

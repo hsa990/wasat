@@ -8,7 +8,7 @@ const shots: Shot[] = ["threshold", "story", "feelings", "support", "write", "re
 const base: Direction = { shot: "support", beat: 0, progress: 0, feelings: [], target: null, clock: "child", tod: 1 };
 
 describe("pictures for browsers without 3D", () => {
-  it("has every picture of the film", () => { for (let i = 0; i < FRAMES; i++) for (const size of ["wide", "narrow"]) expect(file(`film-${size}/${i}`), `${size} ${i}`).toBe(true); });
+  it("has every picture of the film", () => { for (let i = 0; i < FRAMES; i++) for (const size of ["wide", "tall", "narrow"]) expect(file(`film-${size}/${i}`), `${size} ${i}`).toBe(true); });
   it("has a picture for everything a screen can ask for", () => {
     for (const shot of shots) for (const target of [null, "mum", "dad", "counsellor"] as const) for (const tod of [0.15, 0.95, 2]) for (const beat of [0, 1, 2, 3]) {
       const name = stillFor({ ...base, shot, target, tod, beat })!;

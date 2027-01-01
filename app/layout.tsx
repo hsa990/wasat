@@ -6,8 +6,13 @@ import "./globals.css";
 
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
 
+/** Vercel names the live address. A shared link needs the whole address of its picture. */
+const SITE = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: "وَسَط",
+  openGraph: { type: "website", locale: "ar_SA", siteName: "وَسَط" },
   description: "وَسَط تطبيق للأطفال اللي أمهم وأبوهم منفصلين. الطفل يكتب اللي في قلبه لأمه ولّا أبوه، والتطبيق يساعدهم يردّون بدون لوم.",
   robots: { index: false, follow: false },
 };

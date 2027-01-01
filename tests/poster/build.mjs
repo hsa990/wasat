@@ -8,7 +8,7 @@ import { rolldown } from "rolldown";
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const LIMIT = 110 * 1024, ENTRY = at("./entry.ts");
 /** The window each picture is framed for, how much more is drawn above and below, and the size of the file. */
-const SIZES = { wide: { w: 2160, h: 900, bleed: 112.5, out: [2400, 1250] }, narrow: { w: 390, h: 844, bleed: 48, out: [780, 1880] } };
+const SIZES = { wide: { w: 2160, h: 900, bleed: 112.5, out: [2400, 1250] }, tall: { w: 1446, h: 2200, bleed: 0, out: [1446, 2200] }, narrow: { w: 390, h: 844, bleed: 48, out: [780, 1880] } };
 const code = `
 import { motion, scene } from "@/components/scene/bus";
 import { createWorld } from "@/components/scene/world";

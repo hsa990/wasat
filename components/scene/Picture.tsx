@@ -1,6 +1,7 @@
 import { FEELINGS } from "@/lib/feelings";
 import narrow from "./poster-narrow.webp";
 import wide from "./poster-wide.webp";
+import tall from "./poster-tall.webp";
 import css from "./scene.module.css";
 
 /** The same place as a still drawing: first paint, and the whole picture when WebGL is missing. */
@@ -30,6 +31,7 @@ export default function Picture({ poster }: { poster: boolean }) {
   return (<>
     {poster && (
       <picture className={css.poster}>
+        <source media="(min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7)" srcSet={tall.src} width={tall.width} height={tall.height} />
         <source media="(min-width: 900px), (min-aspect-ratio: 1/1)" srcSet={wide.src} width={wide.width} height={wide.height} />
         <img src={narrow.src} width={narrow.width} height={narrow.height} alt="" fetchPriority="high" decoding="sync" />
       </picture>

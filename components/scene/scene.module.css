@@ -51,6 +51,7 @@
 @keyframes drawing-comes { from { opacity: 0; } }
 .stage[data-ready="true"] .poster { visibility: hidden; }
 @media (min-width: 900px), (min-aspect-ratio: 1/1) { .poster img { width: auto; height: min(125cqh, 77.82cqw); } }
+@media (min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7) { .poster img { width: max(100cqw, 65.73cqh); height: auto; } }
 
 .toggle { position: fixed; z-index: 20; top: 16px; inset-inline-end: 16px; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 16px; border: 2px solid #a99fd0; background: var(--color-night); color: var(--color-paper); --focus: var(--color-amber); transition: background-color 150ms; }
 .toggle:hover { background: var(--color-night-2); }
@@ -65,6 +66,7 @@
 .reel[data-on] { opacity: 1; }
 .reel canvas { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: auto; max-width: none; }
 @media (min-width: 900px), (min-aspect-ratio: 1/1) { .reel canvas { width: auto; height: min(125cqh, 77.82cqw); } }
+@media (min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7) { .reel canvas { width: max(100cqw, 65.73cqh); height: auto; } }
 /* --k is how large one unit of the picture is drawn: the scale the 3D camera would choose, and never too small to cover. --x, --y: where its middle goes. */
 .view { position: absolute; z-index: 1; max-width: none; transition: opacity 500ms cubic-bezier(0.16, 1, 0.3, 1); opacity: 1;
   --x: 50vw; --y: calc((72px + var(--sheet, 45lvh) - 16px) / 2); --k: max(min((var(--sheet, 45lvh) - 88px) / 300, 100vw / 390), 50vw / 400, var(--y) / 400);

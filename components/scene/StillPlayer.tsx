@@ -6,12 +6,14 @@ import { FOLDER, FRAMES, stillFor, WHOLE } from "./stills";
 
 const watch = (query: string) => (run: () => void) => { const q = matchMedia(query); q.addEventListener("change", run); return () => q.removeEventListener("change", run); };
 const WIDE = "(min-width: 900px)", FILM_WIDE = "(min-width: 900px), (min-aspect-ratio: 1/1)";
+/* Nearly square windows and large tablets held upright: the wide view, with more sky and ground. The same line is in Picture.tsx and scene.module.css. */
+const FILM_TALL = "(min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7)";
 const load = async (src: string) => { const i = new Image(); i.src = src; await i.decode(); return i; };
 const shown = (el: HTMLElement | null) => el?.closest<HTMLElement>(".stage")?.setAttribute("data-stills", "");
 
 /** The opening film, one picture after another as the page moves. The few that carry the story come first, the rest fill in between. */
 function Reel() {
-  const canvas = useRef<HTMLCanvasElement>(null), wide = useSyncExternalStore(watch(FILM_WIDE), () => matchMedia(FILM_WIDE).matches, () => true);
+  const canvas = useRef<HTMLCanvasElement>(null), wide = useSyncExternalStore(watch(FILM_WIDE), () => matchMedia(FILM_WIDE).matches, () => true), tall = useSyncExternalStore(watch(FILM_TALL), () => matchMedia(FILM_TALL).matches, () => false), size = tall ? "tall" : wide ? "wide" : "narrow";
   useEffect(() => {
     const el = canvas.current!, c = el.getContext("2d", { alpha: false }), frames: (HTMLImageElement | undefined)[] = []; let gone = false, drawn: HTMLImageElement | undefined;
     if (!c) return;
@@ -25,11 +27,11 @@ function Reel() {
     const order: number[] = []; /* Someone saving data gets every sixth picture. */
     const thrifty = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     for (const step of thrifty ? [18, 6] : [18, 6, 3, 1]) for (let i = 0; i < FRAMES; i += step) if (!order.includes(i)) order.push(i);
-    const next = async () => { for (let i = order.shift(); i !== undefined && !gone; i = order.shift()) { try { const f = await load(`${FOLDER}/film-${wide ? "wide" : "narrow"}/${i}.webp`); if (gone) return; frames[i] = f; paint(); } catch { /* its neighbours stand in */ } } };
+    const next = async () => { for (let i = order.shift(); i !== undefined && !gone; i = order.shift()) { try { const f = await load(`${FOLDER}/film-${size}/${i}.webp`); if (gone) return; frames[i] = f; paint(); } catch { /* its neighbours stand in */ } } };
     for (let i = 0; i < 4; i++) void next();
     const stop = scene.subscribe(paint);
     return () => { gone = true; stop(); };
-  }, [wide]);
+  }, [size]);
   return <div className={css.reel}><canvas ref={canvas} /></div>;
 }
 
