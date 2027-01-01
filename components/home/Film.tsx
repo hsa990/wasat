@@ -11,7 +11,7 @@ const LINES = [
   "وإذا كتب الطفل إنه في خطر،\nيوصل تنبيه لمرشد أسري.",
 ];
 /** [in from, in to, out from, out to] in film progress. The camera rests at 0, .25, .5 and 1, and visits both homes around .75. */
-const WINDOWS = [[-2, -1, 0.04, 0.1], [0.13, 0.18, 0.3, 0.335], [0.4, 0.45, 0.575, 0.605], [0.635, 0.67, 0.73, 0.752], [0.765, 0.795, 0.865, 0.89], [0.915, 0.95, 1.02, 1.1]] as const;
+const WINDOWS = [[-2, -1, 0.04, 0.1], [0.13, 0.18, 0.3, 0.335], [0.4, 0.45, 0.575, 0.605], [0.635, 0.67, 0.73, 0.752], [0.765, 0.795, 0.865, 0.89], [0.915, 0.95, 1, 1.025]] as const;
 /** With motion off: the still picture that stands behind each screen of words. */
 const STILLS = [0, 0.25, 0.5, 0.75, 0.75, 1];
 /** The film ends a little before its track does, so the last line can be read standing still. */

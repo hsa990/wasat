@@ -216,8 +216,8 @@ export function Held({ from, text, reviewed = false }: { from: "message" | "requ
         <StepHeading step="held">شكراً إنك قلت لنا.</StepHeading>
         <p>هذا الكلام مهم، ووصل للمرشد عشان يساعدك. ما أرسلناه لماما ولا بابا.</p>
         {from === "request" && <p>وطلب الموعد وصل، والمرشد بيختار لك وقت.</p>}
-        <div className="grid gap-2">
-          <h2 className="text-[1.25rem]">إذا ما تحس بأمان الحين، اتصل أو روح لشخص كبير تثق فيه.</h2>
+        <div className="grid gap-2 min-[900px]:gap-3">
+          <h2 className="text-[1.25rem] min-[900px]:leading-[1.55]">إذا ما تحس بأمان الحين، اتصل أو روح لشخص كبير تثق فيه.</h2>
           <ul className="child-list child-help">
             {HELP.map((h) => (
               <li key={h.number}>

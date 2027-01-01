@@ -6,10 +6,13 @@
 .news[data-on] { color: var(--color-amber-ink); background: var(--color-amber); font-weight: 600; }
 .row { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 0.92fr) minmax(0, 1.3fr); gap: clamp(14px, 1.6vw, 26px); }
 .seat { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding-inline: 6px; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding-inline: 6px; }
 .head h2 { font-size: 1.125rem; font-weight: 600; }
 .box { position: relative; flex: 1; min-height: 0; overflow: clip; border-radius: 26px; background: #120b33; box-shadow: 0 0 0 6px #0f0a2b, 0 30px 60px -24px rgb(6 3 20 / 0.9); transition: box-shadow 300ms var(--ease-enter); }
 .seat[data-lit] .box { box-shadow: 0 0 0 6px var(--color-amber), 0 0 90px -6px rgb(255 200 87 / 0.65); }
+/* Covers the light edge that a rounded frame leaves at its corners. */
+.box::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px #0f0a2b; pointer-events: none; }
+.seat[data-lit] .box::after { box-shadow: none; }
 .box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: #1c1442; }
 /* The letter on its way from the child's screen to the parent's, with the lantern's light around it. Only `transform` and `opacity` move. */
 .sky { position: fixed; inset: 0; z-index: 5; overflow: clip; pointer-events: none; }

@@ -49,7 +49,7 @@ export function TimeView({ message: m, justSent }: { message: Message; justSent:
         <StepHeading step={`time-${m.status}-${m.slot ?? ""}`} className={MOMENT}><span className="inline-flex items-center gap-2.5">{planned && <House of={m.to} size={34} />}{planned ? `موعدك مع ${who.name}` : m.status === "sent" ? `وصل طلبك ${who.to}.` : messageStatus(m)}</span></StepHeading>
         {planned && <p className="child-rule text-[1.375rem] font-semibold leading-[1.6]">{formatDateTime(m.slot!)}</p>}
         <p role="status">{planned ? (open ? "إذا تغيّر الوقت، بتشوفه هنا." : "هذا الموعد مرّ. تقدر تطلب وقت ثاني.") : m.status === "cancelled" ? "ولا يهمك. تقدر تطلب وقت ثاني متى ما تحب." : "إذا تحدد الوقت، بتلقاه في «رسائلي»."}</p>
-        <div className={`grid gap-1 ${planned ? "" : "child-rule"}`}>
+        <div className={`grid gap-1 ${planned ? "child-split" : "child-rule"}`}>
           <h2 className="text-[1.125rem]">طلبك</h2>
           <p className="whitespace-pre-wrap" dir="auto">{m.text}</p>
         </div>

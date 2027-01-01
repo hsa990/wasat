@@ -49,6 +49,8 @@ const subscribe = (l: () => void) => {
 };
 const snapshot = () => state;
 const serverSnapshot = () => SERVER;
+/** True once the data on the screen is this tab's own, not the empty start. */
+export const useLoaded = () => useSyncExternalStore(subscribe, () => ready, () => false);
 const useState_ = () => useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 
 async function call<T>(run: (s: State) => { state: State; result: Result<T> }, latency = LATENCY): Promise<Result<T>> {

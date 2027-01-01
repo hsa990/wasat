@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ParentId } from "@/lib/domain/types";
-import { useChild, useCounsellor } from "@/lib/store/store";
+import { useChild, useCounsellor, useLoaded } from "@/lib/store/store";
 import css from "./live.module.css";
 
 type Seat = "child" | "parent" | "counsellor";
@@ -68,7 +68,7 @@ function Crossing({ sentAt, flight }: { sentAt: number; flight: number }) {
  * so what the child sends is seen to arrive.
  */
 export default function Live() {
-  const { messages } = useChild(), { requests, alerts } = useCounsellor();
+  const { messages } = useChild(), { requests, alerts } = useCounsellor(), loaded = useLoaded();
   const [parent, setParent] = useState<ParentId>("mum"), [news, setNews] = useState<{ text: string; to: Seat; who?: ParentId } | null>(null);
   const [post, setPost] = useState<{ sentAt: number; flight: number } | null>(null);
   const before = useRef<Map<string, string> | null>(null), landing = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -77,6 +77,7 @@ export default function Live() {
   useEffect(() => { window.wasatFlight = () => frameOf("child")?.wasatFlight?.() ?? 0; return () => { delete window.wasatFlight; clearTimeout(landing.current); }; }, []);
 
   useEffect(() => {
+    if (!loaded) return;
     const now = new Map<string, string>([...messages.map((m) => [m.id, m.status] as const), ...requests.map((r) => [r.id, r.status] as const), ...alerts.map((a) => [a.id, a.status] as const)]);
     const old = before.current; before.current = now;
     /* The server's empty start is not news. */
@@ -99,7 +100,7 @@ export default function Live() {
       if (changed(r.id, "new")) { tell({ to: "counsellor", text: "الطفل طلب موعد، والطلب وصل للمرشد." }); return; }
       if (changed(r.id, "scheduled")) { tell({ to: "child", text: "المرشد حدّد الموعد." }); return; }
     }
-  }, [messages, requests, alerts]);
+  }, [loaded, messages, requests, alerts]);
   useEffect(() => { if (!news) return; const t = setTimeout(() => setNews(null), 7000); return () => clearTimeout(t); }, [news]);
   /* On a phone one screen shows at a time, so the row turns to the one where something has just happened. */
   const row = useRef<HTMLDivElement>(null), to = news?.to;

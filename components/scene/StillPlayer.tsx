@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { scene } from "./bus";
 import css from "./scene.module.css";
-import { FOLDER, FRAMES, stillFor, WHOLE } from "./stills";
+import { FOLDER, FRAMES, needs, stillFor, WHOLE } from "./stills";
 
 const watch = (query: string) => (run: () => void) => { const q = matchMedia(query); q.addEventListener("change", run); return () => q.removeEventListener("change", run); };
 const WIDE = "(min-width: 900px)", FILM_WIDE = "(min-width: 900px), (min-aspect-ratio: 1/1)";
@@ -35,33 +35,38 @@ function Reel() {
   return <div className={css.reel}><canvas ref={canvas} /></div>;
 }
 
-/** Behind the app's screens: the picture of this moment, laid over the last one. */
-function View({ name }: { name: string }) {
+/** Behind the app's screens: the picture of this moment, laid over the last one. `first` is in the page itself, so it is there with the words. */
+function View({ name, first }: { name: string; first?: string }) {
   const wide = useSyncExternalStore(watch(WIDE), () => matchMedia(WIDE).matches, () => true), host = useRef<HTMLDivElement>(null);
-  const [views, setViews] = useState<{ src: string; whole: boolean }[]>([]), src = `${FOLDER}/${wide ? "wide" : "narrow"}/${name}.webp`;
+  const [views, setViews] = useState<{ src: string; name: string }[]>([]), src = `${FOLDER}/${wide ? "wide" : "narrow"}/${name}.webp`;
   useEffect(() => {
     let gone = false, timer = 0;
+    if (name === first && !host.current!.querySelector(":scope > img")) { host.current!.querySelector("img")!.decode().then(() => { if (!gone) shown(host.current); }, () => undefined); return () => { gone = true; }; }
     load(src).then(() => {
       if (gone) return;
-      const view = { src, whole: WHOLE.has(name.split("-")[0]!) };
+      const view = { src, name };
       setViews((v) => [...v.filter((x) => x.src !== src).slice(-1), view]); shown(host.current);
       timer = window.setTimeout(() => setViews([view]), 700);
     }, () => undefined);
     return () => { gone = true; clearTimeout(timer); };
-  }, [src, name]);
+  }, [src, name, first]);
   /* On a phone the picture stands above the sheet, so it has to know where the sheet begins. */
   useEffect(() => {
     let sheet: HTMLElement | null = null; const el = host.current!;
-    const read = () => { if (sheet?.offsetTop) el.style.setProperty("--sheet", `${sheet.offsetTop}px`); else el.style.removeProperty("--sheet"); };
+    const read = () => { if (sheet?.offsetTop) el.style.setProperty("--sheet", `${sheet.offsetTop}px`); else el.style.removeProperty("--sheet"); document.documentElement.style.removeProperty("--sheet"); };
     const size = new ResizeObserver(read), find = () => { const p = document.querySelector<HTMLElement>(".panel"); if (p !== sheet) { size.disconnect(); sheet = p; if (p) size.observe(p); } read(); };
     const tree = new MutationObserver(find); tree.observe(document.body, { childList: true, subtree: true }); find(); addEventListener("resize", read);
     return () => { tree.disconnect(); size.disconnect(); removeEventListener("resize", read); };
   }, []);
-  // eslint-disable-next-line @next/next/no-img-element -- already the right size, and decoded before it is shown
-  return <div ref={host}>{views.map((v) => <img key={v.src} src={v.src} alt="" className={css.view} data-whole={v.whole ? "" : undefined} />)}</div>;
+  /* eslint-disable @next/next/no-img-element -- already the right size, and decoded before it is shown */
+  return <div ref={host}>{first && <picture><source media={WIDE} srcSet={`${FOLDER}/wide/${first}.webp`} /><img src={`${FOLDER}/narrow/${first}.webp`} alt="" className={css.view} style={needs(first)} fetchPriority="high" /></picture>}{views.map((v) => <img key={v.src} src={v.src} alt="" className={css.view} style={needs(v.name)} data-whole={WHOLE.has(v.name.split("-")[0]!) ? "" : undefined} />)}</div>;
 }
 
-export default function StillPlayer() {
-  const shot = useSyncExternalStore(scene.subscribe, () => (scene.get().shot === "film" ? "film" : stillFor(scene.get())), () => null);
-  return shot === "film" ? <Reel /> : shot ? <View name={shot} /> : null;
+/** `film`: this page shows the opening film. `first`: the picture an app page opens on. The film has its own (Picture.tsx), so it is played only where the 3D has `failed`. */
+export default function StillPlayer({ film, failed, first }: { film: boolean; failed: boolean; first?: string }) {
+  const shot = useSyncExternalStore(scene.subscribe, () => (scene.get().shot === "film" ? "film" : stillFor(scene.get())), () => "film");
+  if (film) return failed && shot === "film" ? <Reel /> : null;
+  /* Until the page has said which scene it wants, it is the one it opens on. */
+  const name = shot === "film" ? first : shot;
+  return name ? <View name={name} first={first} /> : null;
 }

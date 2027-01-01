@@ -20,6 +20,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 /** Runs before anything is painted. A reload must not flash the first screen over the one the child was on, or over the hidden one. */
 const BEFORE_PAINT = `if(self!==top)document.documentElement.dataset.framed="";if(location.pathname==="/child")try{var d=document.documentElement.dataset,h=JSON.parse(sessionStorage.getItem("wasat-hide")||"null"),m=(history.state||{}).wasat;if(h&&h.hidden===true){d.hidden="true";document.title="نجوم"}if(d.hidden||(m&&m.s!=="threshold"))d.wait=""}catch(e){}`;
+/** On a phone the picture stands above the sheet. Told here, so it is in its place from the first paint. */
+const SHEET = `var p=document.querySelector(".panel");if(p)document.documentElement.style.setProperty("--sheet",p.offsetTop+"px")`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </noscript>
         <SceneHost />
         {children}
+        <script dangerouslySetInnerHTML={{ __html: SHEET }} />
         <DemoPanel />
       </body>
     </html>

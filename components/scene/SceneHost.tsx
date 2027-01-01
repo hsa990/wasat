@@ -1,15 +1,15 @@
 "use client";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, scene, type Direction } from "./bus";
 import Picture from "./Picture";
 import css from "./scene.module.css";
+import StillPlayer from "./StillPlayer";
 import { filmTod } from "./shots";
 import type { Stats, World } from "./world";
 
-/** Loaded only where the 3D cannot run. */
-const Stills = dynamic(() => import("./StillPlayer"), { ssr: false });
+/** The scene each page of the app opens on. Every other page opens on the first picture of the film. */
+const opening = (path: string) => (path.startsWith("/child") ? "threshold-dusk" : path.startsWith("/parent") ? "support-night" : undefined);
 const IDLE: Stats = { calls: 0, triangles: 0, dpr: 0, fps: 0, avgFrameMs: 0, running: false, eye: [], lantern: [] };
 declare global { interface Window { __wasat?: { scene: typeof scene; motion: typeof motion; stats: () => Stats } } }
 
@@ -52,7 +52,7 @@ export function MotionToggle() {
 export default function SceneHost() {
   const path = usePathname() ?? "/", off = path.startsWith("/counsellor") || path.startsWith("/live");
   const host = useRef<HTMLDivElement>(null), hidden = useRef(off), ctl = useRef({ world: null as World | null, loading: false, gen: 0 });
-  const [failed, setFailed] = useState(false), [firstShot] = useState(path === "/" ? "film" : "threshold");
+  const [failed, setFailed] = useState(false), [ready, setReady] = useState(false), [first] = useState(() => opening(path)), firstShot = first ? "threshold" : "film";
   const still = useSyncExternalStore(scene.subscribe, () => scene.get().shot === "still", () => false);
 
   useEffect(() => {
@@ -79,10 +79,10 @@ export default function SceneHost() {
         if (stale()) { context.getExtension("WEBGL_lose_context")?.loseContext(); return; }
         let settled = 0;
         const world = await createWorld(el, canvas, context, {
-          onReady: (ms) => { settled = window.setTimeout(() => { if (!stale()) el.dataset.ready = "true"; }, ms); },
-          onLost: () => { clearTimeout(settled); delete el.dataset.ready; el.querySelector("canvas")!.style.opacity = "0"; },
-          onTooSlow: () => { clearTimeout(settled); if (stale()) return; console.info("wasat scene: too slow here, using the still picture."); c.world = null; delete el.dataset.ready; setFailed(true); },
-          onRestored: () => { el.querySelector("canvas")!.style.opacity = "1"; el.dataset.ready = "true"; },
+          onReady: (ms) => { settled = window.setTimeout(() => { if (!stale()) { el.dataset.ready = "true"; setReady(true); } }, ms); },
+          onLost: () => { clearTimeout(settled); delete el.dataset.ready; setReady(false); el.querySelector("canvas")!.style.opacity = "0"; },
+          onTooSlow: () => { clearTimeout(settled); if (stale()) return; console.info("wasat scene: too slow here, using the still picture."); c.world = null; delete el.dataset.ready; setReady(false); setFailed(true); },
+          onRestored: () => { el.querySelector("canvas")!.style.opacity = "1"; el.dataset.ready = "true"; setReady(true); },
         }, stale);
         if (stale()) { world?.dispose(); return; }
         c.world = world; if (hidden.current) world?.setActive(false);
@@ -92,7 +92,7 @@ export default function SceneHost() {
 
   return (
     <>
-      <div ref={host} aria-hidden className={`stage ${css.stage}`} data-shot={firstShot} data-sky="dusk" data-failed={failed || undefined} hidden={off} suppressHydrationWarning><Picture poster={path === "/" && (failed || firstShot === "film")} />{failed && !off ? <Stills /> : null}</div>
+      <div ref={host} aria-hidden className={`stage ${css.stage}`} data-shot={firstShot} data-sky="dusk" data-failed={failed || undefined} hidden={off} suppressHydrationWarning><Picture poster={!opening(path) && !off && (failed || !first)} />{ready || off ? null : <StillPlayer film={!opening(path)} failed={failed} first={opening(path) === first ? first : undefined} />}</div>
       {off || failed || still ? null : <MotionToggle />}
     </>
   );

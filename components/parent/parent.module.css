@@ -4,6 +4,8 @@
 .barBtn:hover { background: var(--color-paper-2); }
 .body { padding-top: 8px; overflow-x: hidden; }
 .foot { border-top: 1px solid var(--color-rule); }
+/* Waits for its words without taking a row. */
+.foot > [role="alert"]:empty { position: absolute; }
 .lined { border-bottom: 1px solid var(--color-rule); padding-bottom: 4px; }
 .lined + :global(.panel-body) { padding-top: 14px; }
 
@@ -39,7 +41,7 @@
 .status:not(:empty) { margin-bottom: 12px; }
 .small { font-size: 0.9375rem; color: var(--color-ink-2); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pair > * { padding-inline: 8px; }
+.pair > * { padding-inline: 8px; text-wrap: balance; }
 .off { opacity: 0.55; cursor: default; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -63,7 +65,7 @@
   .bar { min-height: 52px; padding-top: 4px; }
   .entry { max-height: 72svh; }
   .band { padding-block: 12px; }
-  .foot { padding-block: 10px 12px; gap: 8px; }
+  .foot { padding-block: 10px 12px; gap: 12px; }
   .light { gap: 12px; margin-block: 8px; }
   .tall .area { padding-block: 8px; min-height: 4.6em; }
   .lined + :global(.panel-body) { padding-top: 6px; }
@@ -95,7 +97,15 @@
   .sheet { overflow: hidden auto; }
   .sheet::after { content: none; }
   .body { overflow: visible; }
+  /* The main button stays in reach while the sheet scrolls. */
+  .sheet { scroll-padding-block-end: 84px; }
+  .sheet .foot { display: contents; }
+  .sheet .foot > * { margin: 0 20px 10px; }
+  .sheet .foot > :global(.btn) { display: flex; width: calc(100% - 40px); }
+  .sheet .foot > :global(.btn-primary) { position: sticky; bottom: 10px; z-index: 1; box-shadow: inset 0 2px 0 #ffe1a0, 0 5px 0 var(--color-amber-edge), 0 0 0 10px var(--color-paper); }
 }
+/* The longer label keeps to one line. */
+@media (min-width: 340px) and (max-width: 420px) { .pair { grid-template-columns: 1fr auto; } .pair > * { padding-inline: 12px; } }
 @media (max-width: 339px) { .pair { grid-template-columns: 1fr; } .choice { gap: 8px; } }
 
 /* The times a parent can offer: a day to a row, two times in each. */

@@ -15,7 +15,9 @@
 .shade { position: fixed; inset: auto 0 0; height: 62svh; will-change: opacity; background: linear-gradient(rgb(17 11 46 / 0), rgb(17 11 46 / 0.34) 45%, rgb(17 11 46 / 0.68) 80%, rgb(17 11 46 / 0.78)); }
 @media (min-width: 900px), (min-aspect-ratio: 1/1) { .beat p { font-size: clamp(2rem, 3.7vw, 3.75rem); } }
 /* Little height, or a large zoom. */
-@media (max-width: 599px) { .beat p { white-space: normal; } }
+/* On a phone a line still breaks where it was written to: it is set a little smaller instead. */
+@media (max-width: 599px) { .line p { font-size: clamp(1.25rem, 6.5vw, 2.5rem); } }
+@media (max-width: 299px) { .beat p { white-space: normal; } }
 @media (max-height: 520px) { .beat { padding-bottom: 28px; } .beat p { font-size: clamp(1.375rem, 7svh, 2rem); } }
 /* The word opens to make room. Its kashida, the stroke Arabic uses to stretch a word, is the space between the two houses,
    so the stroke (not the letters) is what sits on the centre line of the picture. */
@@ -63,6 +65,8 @@
   .title p { animation: settle 600ms var(--ease-enter) 900ms backwards; }
   @keyframes settle { from { opacity: 0; } }
   .spark { animation: cross 1.7s ease-in-out 1.3s; }
+  /* The opening waits for the script, so starting the page never swallows it. */
+  .track:not([data-live]) :is(.word, .title p, .spark) { animation-play-state: paused; }
   @keyframes cross { from { opacity: 0; transform: translateX(50%) scaleX(0.3); } 25%, 75% { opacity: 1; } to { opacity: 0; transform: translateX(-50%) scaleX(0.3); } }
 }
 
@@ -71,6 +75,8 @@
   .stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
   .beat { position: absolute; inset: 0; min-height: 0; will-change: opacity; }
   .line { opacity: 0; pointer-events: none; }
+  /* Words need it only once they come: the first picture is as bright before the script as after. */
+  .shade { opacity: 0.01; }
   /* The question waits until the camera has arrived. Anyone who jumps here sees it at once. */
   .enter h2 { opacity: var(--ask, 1); }
   .enter:focus h2, .enter:focus-within h2 { opacity: 1; }
@@ -88,7 +94,7 @@
 .enter { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; min-height: 100svh; overflow: clip; color: var(--color-ink); background: linear-gradient(#cdc8f0, #fbdcd2 24svh, #ffe3b8 60svh); }
 :global(body:has(.stage:is([data-ready], [data-failed]))) .enter { background: none; }
 .enter h2 { padding: clamp(20px, 4svh, 44px) 76px 7svh; text-align: center; font-weight: 700; font-size: clamp(1.75rem, 3.4vw, 3.25rem); line-height: 1.35; background: linear-gradient(rgb(255 243 230 / 0.82), rgb(255 243 230 / 0.66) 50%, rgb(255 243 230 / 0)); }
-.live { display: block; width: fit-content; margin: 12px auto 0; padding: 8px 14px; border-radius: 10px; font-weight: 600; text-underline-offset: 4px; text-decoration: underline; color: #fff6e6; background: rgb(28 20 66 / 0.78); }
+.live { display: block; width: fit-content; margin: 16px auto 0; padding: 8px 14px; border-radius: 10px; font-weight: 600; text-underline-offset: 4px; text-decoration: underline; color: #fff6e6; background: rgb(28 20 66 / 0.78); }
 .foot { padding: 0 16px max(12px, env(safe-area-inset-bottom)); }
 .doors { display: grid; gap: 10px; max-width: 1240px; margin-inline: auto; }
 .door { display: flex; align-items: stretch; height: 100%; overflow: clip; border-radius: 22px; color: var(--color-ink); background: var(--color-paper); box-shadow: 0 6px 0 #dcc5a0, 0 22px 40px -18px rgb(40 22 30 / 0.55); }
@@ -99,8 +105,8 @@
 .picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .words { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 92px; padding: 10px 18px; }
 .name { font-weight: 700; font-size: clamp(1.3125rem, 1.9vw, 1.75rem); line-height: 1.4; }
-.about { color: #4a4068; font-size: 1.0625rem; line-height: 1.55; }
-.note { width: fit-content; margin: 14px auto 0; padding: 4px 14px; border-radius: 10px; font-size: 0.9375rem; line-height: 1.6; text-align: center; text-wrap: balance; color: #fff6e6; background: rgb(28 20 66 / 0.78); }
+.about { color: #4a4068; font-size: 1.0625rem; line-height: 1.55; text-wrap: balance; }
+.note { width: fit-content; margin: 10px auto 0; padding: 4px 14px; border-radius: 10px; font-size: 0.9375rem; line-height: 1.6; text-align: center; text-wrap: balance; color: #fff6e6; background: rgb(28 20 66 / 0.78); }
 @media (min-width: 900px) {
   .doors { grid-template-columns: repeat(3, 1fr); gap: 22px; }
   .door { flex-direction: column; border-radius: 26px; }

@@ -40,7 +40,7 @@ export function Threshold({ flow, messages }: { flow: Flow; messages: Message[] 
         {answered && <ReplyChoice messages={messages} />}
         <ul className="grid gap-3 text-[1.125rem] leading-[1.6]">
           <li className="flex gap-3"><Lock /><span>كلامك هنا خاص فيك. لا ماما ولا بابا يشوفونه إلا إذا ضغطت إرسال.</span></li>
-          <li className="flex gap-3"><Helper /><span>إذا أرسلت كلام فيه خطر عليك، ممكن يقراه المرشد بدالهم ويساعدك. للمساعدة الحين: <a href="tel:116111" className="-my-3 inline-block py-3 font-semibold underline underline-offset-4"><bdi>116111</bdi></a>.</span></li>
+          <li className="flex gap-3"><Helper /><span>إذا أرسلت كلام فيه خطر عليك، ممكن يقراه المرشد بدالهم ويساعدك. <span className="inline-block">للمساعدة الحين: <a href="tel:116111" className="-my-3 inline-block py-3 font-semibold underline underline-offset-4"><bdi>116111</bdi></a>.</span></span></li>
         </ul>
         {messages.length > 0 && !answered && <InboxLink messages={messages} />}
       </Body>

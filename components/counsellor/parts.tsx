@@ -116,7 +116,7 @@ export function Helplines() {
         {HELPLINES.map((h) => (
           <li key={h.number}>
             <a href={`tel:${h.number}`} className="flex min-h-16 items-center gap-3 py-2 text-ink no-underline hover:underline hover:underline-offset-4">
-              <span className="w-[5rem] shrink-0 text-[1.375rem] font-semibold tabular-nums" dir="ltr">{h.number}</span>
+              <span className="w-[5rem] shrink-0 text-right text-[1.375rem] font-semibold tabular-nums" dir="ltr">{h.number}</span>
               <span className="min-w-0 leading-snug"><span className="block font-medium">{h.name}</span><span className="text-[0.9375rem] text-ink-2">{h.hours}</span></span>
             </a>
           </li>

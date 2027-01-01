@@ -10,7 +10,7 @@ import { rng, type Slices } from "./kit";
 import { createLens } from "./post";
 import { buildModels, inSlices, DOORS, GLASS_Y, HOUSE, LANTERN_SCALE, REST, WALK, WINDOWS } from "./model";
 import * as glsl from "./shaders";
-import { clamp, filmEmber, filmFeeling, filmLid, filmMeet, filmPose, filmStill, filmSway, filmTod, forward, lookFor, placeFor, smooth, staticPose, STORY_WALK, visit, type MutablePose, type Place, type Pose } from "./shots";
+import { clamp, filmEmber, filmFeeling, filmLid, filmChild, filmMeet, filmParents, filmPose, filmStill, filmSway, filmTod, forward, lookFor, placeFor, smooth, staticPose, STORY_WALK, visit, type MutablePose, type Place, type Pose } from "./shots";
 
 export interface Stats { calls: number; triangles: number; dpr: number; fps: number; avgFrameMs: number; running: boolean; eye: number[]; lantern: number[] }
 export interface World { setActive(on: boolean): void; stats(): Stats; dispose(): void }
@@ -280,7 +280,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
     s.tod.t = film ? 0.4 : dawn ? 1.4 : 0.8; s.lid.t = film ? 0.12 : 0.4;
     /* The film follows the scroll both ways; everywhere else the sky only runs forward. */
     if (film && shotChange) turn = Math.round((s.tod.x - filmTod(s.film.x)) / 3);
-    s.tod.g = film ? filmTod(s.film.x) + turn * 3 : forward(next.tod, s.tod.x); if (!film && s.tod.g - s.tod.x > 1.2) s.tod.t = 1.5; s.lid.g = film ? filmLid(s.film.x) : k.lid; s.reach.g = k.reach + 0.5 * written; s.fig.g = film ? smooth(0.05, 0.1, s.film.x) : k.figures;
+    s.tod.g = film ? filmTod(s.film.x) + turn * 3 : forward(next.tod, s.tod.x); if (!film && s.tod.g - s.tod.x > 1.2) s.tod.t = 1.5; s.lid.g = film ? filmLid(s.film.x) : k.lid; s.reach.g = k.reach + 0.5 * written; s.fig.g = film ? filmChild(s.film.x) : k.figures;
     let chosen = 0; const waiting = !!spots.read && spots.show > 0.4;
     orbs.forEach((o, i) => {
       const mine = next.shot !== "threshold" && next.shot !== "story" && next.feelings.includes(o.id);
@@ -332,7 +332,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   function settle() {
     const p = calm() && dir.shot === "film" ? filmStill(s.film.g) : s.film.g; s.film.x = p; s.film.v = 0;
     swap = camWait = lidWait = 0; swapTo = null; orbs.forEach((o, i) => { o.hold = 0; o.w.g = weight(o, i); o.fly.snap(); });
-    if (dir.shot === "film") { s.tod.g = filmTod(p) + turn * 3; s.lid.g = filmLid(p); s.ember.g = flame(p); s.fig.g = smooth(0.05, 0.1, p); orbs.forEach((o, i) => { o.w.g = weight(o, i); }); filmLantern(p, want); pos.copy(want); prev.copy(want); }
+    if (dir.shot === "film") { s.tod.g = filmTod(p) + turn * 3; s.lid.g = filmLid(p); s.ember.g = flame(p); s.fig.g = filmChild(p); orbs.forEach((o, i) => { o.w.g = weight(o, i); }); filmLantern(p, want); pos.copy(want); prev.copy(want); }
     else { flight = 1; want.copy(PLACES[where]); pos.copy(want); prev.copy(want); }
     yaw = 0; aim(); windows(true); s.flash.g = 0; s.tiltX.g = s.tiltZ.g = 0; faceGoal();
     sAll.forEach((q) => { if (q !== s.film) q.snap(); }); camAll.forEach((q) => q.snap());
@@ -343,11 +343,12 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
     clearTimeout(fading); canvas.style.transition = "opacity 140ms linear"; canvas.style.opacity = "0";
     fading = window.setTimeout(() => { if (disposed || lost) return; settle(); render(); canvas.style.transition = "opacity 220ms linear"; canvas.style.opacity = "1"; }, 150);
   }
-  /** Beat 4: up from the middle, past Mum's window, past Dad's, and home again. Equal height, distance and time at each. */
+  /** Beat 4: up from the middle, past Mum's window, past Dad's, and home again. Equal height, distance and time at each.
+      On the way home it never comes lower than `floor`, which carries it over the child's head. */
   function filmLantern(p: number, out: Vector3) {
-    const k = visit(p); if (k <= 0 || k >= 1) { out.copy(REST.middle); out.y += 0.95 * filmMeet(p); return out; }
+    const k = visit(p), floor = (1.15 - 0.2 * filmMeet(p)) * smooth(0.8, 0.84, p); if (k <= 0 || k >= 1) { out.copy(REST.middle); out.y += floor; return out; }
     const sway = filmSway(p), lift = smooth(0, 0.14, k) * smooth(1, 0.86, k);
-    return out.set(sway * 3.5, REST.middle.y + lift * (1.35 + 0.55 * Math.cos(k * Math.PI * 4)), REST.middle.z + 0.25 * sway * sway);
+    return out.set(sway * 3.5, REST.middle.y + Math.max(floor, lift * (1.35 + 0.55 * Math.cos(k * Math.PI * 4))), REST.middle.z + 0.25 * sway * sway);
   }
   function windows(done = false) {
     const k = lookFor(dir.shot).windows; let m = k, d = k;
@@ -374,7 +375,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
       /* A jump link can ask for the whole film at once; it then plays quickly instead of flashing past. */
       const from = s.film.x, most = dt * 1.1; s.film.step(dt);
       if (Math.abs(s.film.x - from) > most) { const way = Math.sign(s.film.x - from); s.film.x = from + way * most; s.film.v = way * 1.1; }
-      s.tod.g = filmTod(s.film.x) + turn * 3; s.lid.g = filmLid(s.film.x); s.fig.g = smooth(0.05, 0.1, s.film.x); s.ember.g = flame(s.film.x);
+      s.tod.g = filmTod(s.film.x) + turn * 3; s.lid.g = filmLid(s.film.x); s.fig.g = filmChild(s.film.x); s.ember.g = flame(s.film.x);
       for (let i = 0; i < orbs.length; i++) orbs[i]!.w.g = weight(orbs[i]!, i);
       filmLantern(s.film.x, want); aim();
     } else if (flight < 1) {
@@ -457,7 +458,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
     const f = clamp(s.fig.x), show = f > 0.02; sara.visible = mum.visible = dad.visible = show; const blobs = u.uBlob.value;
     blobs[0]!.set(pos.x, pos.y, pos.z, 0.46 * seen);
     if (show) {
-      const film = dir.shot === "film"; people.uniforms.uFade!.value = f; elders.uniforms.uFade!.value = film ? f * smooth(0.83, 0.9, s.film.x) : f; mum.visible = dad.visible = elders.uniforms.uFade!.value > 0.02; const walk = clamp(Math.abs(s.walk.v) * 9);
+      const film = dir.shot === "film"; people.uniforms.uFade!.value = f; elders.uniforms.uFade!.value = film ? f * filmParents(s.film.x) : f; mum.visible = dad.visible = elders.uniforms.uFade!.value > 0.02; const walk = clamp(Math.abs(s.walk.v) * 9);
       WALK.getPointAt(clamp(s.walk.x), tan); const y = 0.07; const meet = film ? filmMeet(s.film.x) : 0; if (film) { tan.copy(FILM_CHILD).lerp(FILM_MIDDLE, meet); tan.x += 0.5 * Math.sin(meet * Math.PI); tan.z += 0.25 * Math.sin(meet * Math.PI); }
       sara.position.set(tan.x, y + Math.abs(Math.sin(walkPhase)) * 0.07 * walk, tan.z); sara.rotation.set(0, film ? FILM_FACE * (1 - meet) : s.face.x, Math.sin(walkPhase) * 0.085 * walk + Math.sin(time * 1.2) * 0.008);
       mum.position.copy(DOORS.mum); dad.position.copy(DOORS.dad); mum.position.y = dad.position.y = 0.05; mum.position.x -= off; dad.position.x += offDad; if (film) { dad.position.copy(FILM_PARENT); mum.position.set(-FILM_PARENT.x, FILM_PARENT.y, FILM_PARENT.z); }
@@ -470,7 +471,9 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
     camera.position.set(cam.x.x + Math.sin(yw) * cp * D, Math.max(0.5, cam.y.x + Math.sin(pt) * D), cam.z.x + Math.cos(yw) * cp * D);
     tan.set(cam.x.x, cam.y.x, cam.z.x); camera.lookAt(tan); u.uFocus.value = D;
     /* Wide views keep nearly everything sharp; the closer the camera, the shallower the focus. */
-    view.focus = D; view.lens = 0.35 + 2.1 * smooth(16, 6, D) * (1 - 0.45 * clamp((s.film.x - 1) * 4) * (dir.shot === "film" ? 1 : 0)); view.time = time; view.sun = 0.42 - 0.38 * smooth(0.3, 1, t) + 0.36 * smooth(1.2, 2, t) * (1 - 0.1 * later); view.sunTint.copy(u.uHorizon.value).lerp(u.uSun.value, 0.35);
+    /* In the story the child stands nearer than the lantern: the focus moves towards her and deepens, so both are sharp. */
+    const tale = dir.shot === "film" ? 0 : f * (1 - clamp(s.aside.x / ASIDE));
+    view.focus = D - 0.9 * tale; view.lens = (0.35 + 2.1 * smooth(16, 6, D) * (1 - 0.45 * clamp((s.film.x - 1) * 4) * (dir.shot === "film" ? 1 : 0))) * (1 - 0.6 * tale); view.time = time; view.sun = 0.42 - 0.38 * smooth(0.3, 1, t) + 0.36 * smooth(1.2, 2, t) * (1 - 0.1 * later); view.sunTint.copy(u.uHorizon.value).lerp(u.uSun.value, 0.35);
     camera.near = Math.max(0.3, D * 0.1);
     camera.fov = cam.fov.x; camera.aspect = cam.rw.x / cam.rh.x; camera.setViewOffset(cam.rw.x, cam.rh.x, -cam.rl.x, -cam.rt.x, W, H);
     frame.visible = dir.shot === "film" && !opt.pose;

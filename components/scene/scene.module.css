@@ -15,7 +15,8 @@
 .below { display: none; }
 .stage[data-shot="still"] .below { display: inline; }
 .stage[data-shot="still"] .place { display: none; }
-.stage[data-ready="true"] .picture { display: none; }
+/* While the 3D is on its way a photograph of the scene is there (StillPlayer.tsx), never the drawing. The hidden screen keeps its stars. */
+.stage:not([data-failed]):not([data-shot="still"]) .picture, .stage[data-ready="true"] .picture { display: none; }
 /* Without 3D the lantern still goes where it was sent, and that house's window answers. The same distance for both. */
 .lantern { transition: transform 900ms cubic-bezier(0.45, 0, 0.2, 1); }
 .stage[data-at="mum"] .lantern { transform: translate(-158px, -4px) scale(0.8); }
@@ -67,15 +68,18 @@
 .reel canvas { inset: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 100%; height: auto; max-width: none; }
 @media (min-width: 900px), (min-aspect-ratio: 1/1) { .reel canvas { width: auto; height: min(125cqh, 77.82cqw); } }
 @media (min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7) { .reel canvas { width: max(100cqw, 65.73cqh); height: auto; } }
+/* Under the 3D, which fades in over it. */
+.stage:not([data-failed]) .view { z-index: -1; }
 /* --k is how large one unit of the picture is drawn: the scale the 3D camera would choose, and never too small to cover. --x, --y: where its middle goes. */
 .view { position: absolute; z-index: 1; max-width: none; transition: opacity 500ms cubic-bezier(0.16, 1, 0.3, 1); opacity: 1;
-  --x: 50vw; --y: calc((72px + var(--sheet, 45lvh) - 16px) / 2); --k: max(min((var(--sheet, 45lvh) - 88px) / 300, 100vw / 390), 50vw / 400, var(--y) / 400);
+  --over: 72px; --under: 16px; --x: 50vw; --y: calc((var(--over) + var(--sheet, 45lvh) - var(--under)) / 2); --k: max(min(max(110px, var(--sheet, 45lvh) - var(--over) - var(--under)) / var(--nh), 100vw / var(--nw)), 50vw / 400, var(--y) / 400);
   left: calc(var(--x) - 400 * var(--k)); top: calc(var(--y) - 400 * var(--k)); width: calc(800 * var(--k)); height: calc(1200 * var(--k)); }
-.view[data-whole] { --y: 50lvh; --k: max(min(100lvh / 844, 100vw / 390), 50vw / 400, 50lvh / 600); top: calc(var(--y) - 600 * var(--k)); }
+.view[data-whole] { --y: 50lvh; --k: max(min(100lvh / var(--nh), 100vw / var(--nw)), 50vw / 400, 50lvh / 600); top: calc(var(--y) - 600 * var(--k)); }
+@media (max-height: 699px) { .view { --over: 28px; --under: 8px; } }
 @starting-style { .view { opacity: 0; } }
 @media (min-width: 900px) {
-  .view { --x: calc(50vw - 305px); --y: 50lvh; --k: max(min(50lvh / 540, (50vw - 305px) / 655), (50vw + 305px) / 2200, 50lvh / 800);
+  .view { --x: calc(50vw - 305px); --y: 50lvh; --k: max(min(100lvh / var(--wh), (100vw - 610px) / var(--ww)), (50vw + 305px) / 2200, 50lvh / 800);
     left: calc(var(--x) - 1000 * var(--k)); top: calc(var(--y) - 800 * var(--k)); width: calc(3200 * var(--k)); height: calc(1600 * var(--k)); }
-  .view[data-whole] { --x: 50vw; --y: 50lvh; --k: max(min(50lvh / 540, 50vw / 960), 50vw / 1600, 50lvh / 800); left: calc(var(--x) - 1600 * var(--k)); top: calc(var(--y) - 800 * var(--k)); }
+  .view[data-whole] { --x: 50vw; --y: 50lvh; --k: max(min(100lvh / var(--wh), 100vw / var(--ww)), 50vw / 1600, 50lvh / 800); left: calc(var(--x) - 1600 * var(--k)); top: calc(var(--y) - 800 * var(--k)); }
 }
 @media (prefers-reduced-motion: reduce) { .view, .reel { transition: none; } }

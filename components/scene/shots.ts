@@ -58,7 +58,7 @@ const FILM: readonly Pair[] = [
   pair(pose([0, 2.6, 0], 0, 9, 30, 8.2, 5), pose([0, 3.4, 0], 0, 9, 42, 6.6, 8)),
   pair(pose([0, 0.72, 1.7], 0, 7, 30, 2, 1.5), pose([0, 0.8, 1.6], 0, 7, 34, 1.5, 2.7)),
   pair(pose([0, 2.2, -0.2], 0, 7, 30, 7.4, 4.7), pose([0, 2.6, -0.4], 0, 9, 42, 3.9, 6)),
-  pair(pose([0, 4.2, -2], 0, 6, 28, 11, 7), pose([0, 5.6, -2], 0, 6, 44, 7.9, 10)),
+  pair(pose([0, 2.4, -2], 0, 6, 28, 11, 7), pose([0, 5.6, -2], 0, 6, 44, 7.9, 10)),
 ];
 
 const look = (l: Partial<Look>): Look => ({ tod: 0.4, lid: 0, ember: 0.8, reach: 1, windows: 0.8, figures: 0, aside: 0, ...l });
@@ -129,8 +129,10 @@ export const filmTod = (p: number) => 0.26 + 0.74 * smooth(0.28, 0.48, p) + smoo
 /** Open only while the eight feelings arrive. */
 export const filmLid = (p: number) => smooth(0.27, 0.32, p) * (1 - smooth(0.47, 0.53, p));
 export const filmEmber = (p: number) => 0.8 - 0.1 * smooth(0.05, 0.2, p) - 0.55 * smooth(0.36, 0.44, p);
-/** At dawn the lantern rises a little and the child steps into the middle beneath it, as near to one parent as to the other. */
+/** At dawn the lantern waits above the stone and the child steps into the middle beneath it, as near to one parent as to the other. */
 export const filmMeet = (p: number) => smooth(0.865, 0.945, p);
+/** The people arrive quickly: a slow fade is a pattern of dots, and reads as a fault. The parents come between two lines of words. */
+export const filmChild = (p: number) => smooth(0.06, 0.075, p), filmParents = (p: number) => smooth(0.875, 0.895, p);
 /** With motion off the film is five still pictures. */
 export const filmStill = (p: number) => Math.min(1, Math.round(p * 4) / 4);
 /** Order in which the eight lights enter during beat 3. */

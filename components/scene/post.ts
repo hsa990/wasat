@@ -75,7 +75,7 @@ varying vec2 vU; uniform sampler2D uScene, uSoft, uBloom, uShaft; uniform vec2 u
 void main() {
   vec3 c = unfold(texture2D(uScene, vU).rgb);
   /* What lies behind is judged at full size, so nothing sharp wears a soft outline. What is near the lens spreads, and that comes from the blur itself. */
-  if (uLens > 0.0) { vec4 soft = texture2D(uSoft, vU); float d = away(texture2D(uDepth, vU).r); c = mix(c, soft.rgb, smoothstep(0.06, 0.4, max(soft.a, clamp((d - uFocus) / d * uLens, 0.0, 1.0)))); }
+  if (uLens > 0.0) { vec2 e = uTexel * 2.0; vec4 soft = (texture2D(uSoft, vU + e) + texture2D(uSoft, vU - e) + texture2D(uSoft, vU + vec2(e.x, -e.y)) + texture2D(uSoft, vU + vec2(-e.x, e.y))) * 0.25; float d = away(texture2D(uDepth, vU).r); c = mix(c, soft.rgb, smoothstep(0.06, 0.4, max(soft.a, clamp((d - uFocus) / d * uLens, 0.0, 1.0)))); }
   float shaft = 0.0; for (int i = 0; i < 4; i++) shaft += texture2D(uShaft, vU + (vec2(float(i & 1), float(i >> 1)) - 0.5) * uTexel * 5.0).r;
   c += texture2D(uBloom, vU).rgb * uBloomAmount + uSunTint * shaft * 0.25 * uSunAmount;
   vec2 q = (vU - 0.5) * vec2(mix(1.0, uAspect, 0.45), 1.0); c *= mix(1.0, smoothstep(1.05, 0.18, length(q)), 0.5) * uDim;
