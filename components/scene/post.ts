@@ -71,9 +71,26 @@ void main() {
 }`;
 
 const GRADE = /* glsl */ `
-varying vec2 vU; uniform sampler2D uScene, uSoft, uBloom, uShaft; uniform vec2 uTexel; ${AWAY}${OPEN} uniform vec3 uSunTint; uniform float uSunAmount, uAspect, uBloomAmount, uGrainAt, uLens, uDim;
+varying vec2 vU; uniform sampler2D uScene, uSoft, uBloom, uShaft; uniform vec2 uTexel; ${AWAY}${OPEN} uniform vec3 uSunTint; uniform float uSunAmount, uAspect, uBloomAmount, uGrainAt, uLens, uDim, uSharp; uniform vec2 uStep;
+/* The world may be drawn larger or smaller than the screen, but this pass always fills the screen's own pixels. Larger: every pixel takes the mean of what it covers.
+   Smaller: a Catmull-Rom curve instead of the browser's stretching. Then contrast is given back to the fine edges, less where it is already strong, so nothing gets a halo. */
+vec3 clean(vec2 p) {
+  vec3 c, n, s, e, w; vec2 size = 1.0 / uTexel;
+  if (uStep.x > uTexel.x * 1.02) { vec2 o = uStep * 0.25; c = (texture2D(uScene, p + o).rgb + texture2D(uScene, p - o).rgb + texture2D(uScene, p + vec2(o.x, -o.y)).rgb + texture2D(uScene, p + vec2(-o.x, o.y)).rgb) * 0.25; }
+  else if (uStep.x < uTexel.x * 0.98) {
+    vec2 q = p * size, t1 = floor(q - 0.5) + 0.5, f = q - t1, w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f), w12 = w1 + w2;
+    vec2 a = (t1 - 1.0) * uTexel, b = (t1 + w2 / w12) * uTexel, d = (t1 + 2.0) * uTexel;
+    float k0 = w12.x * w0.y, k1 = w0.x * w12.y, k2 = w12.x * w12.y, k3 = w3.x * w12.y, k4 = w12.x * w3.y;
+    c = max((texture2D(uScene, vec2(b.x, a.y)).rgb * k0 + texture2D(uScene, vec2(a.x, b.y)).rgb * k1 + texture2D(uScene, b).rgb * k2 + texture2D(uScene, vec2(d.x, b.y)).rgb * k3 + texture2D(uScene, vec2(b.x, d.y)).rgb * k4) / (k0 + k1 + k2 + k3 + k4), 0.0);
+  } else c = texture2D(uScene, p).rgb;
+  vec2 r = max(uTexel, uStep);
+  n = texture2D(uScene, p + vec2(0.0, r.y)).rgb; s = texture2D(uScene, p - vec2(0.0, r.y)).rgb; e = texture2D(uScene, p + vec2(r.x, 0.0)).rgb; w = texture2D(uScene, p - vec2(r.x, 0.0)).rgb;
+  vec3 lo = min(c, min(min(n, s), min(e, w))), hi = max(c, max(max(n, s), max(e, w)));
+  vec3 k = -uSharp * sqrt(clamp(min(lo, 2.0 - hi) / max(hi, 1e-4), 0.0, 1.0));
+  return clamp((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), lo, hi);
+}
 void main() {
-  vec3 c = unfold(texture2D(uScene, vU).rgb);
+  vec3 c = unfold(clean(vU));
   /* What lies behind is judged at full size, so nothing sharp wears a soft outline. What is near the lens spreads, and that comes from the blur itself. */
   if (uLens > 0.0) { vec2 e = uTexel * 2.0; vec4 soft = (texture2D(uSoft, vU + e) + texture2D(uSoft, vU - e) + texture2D(uSoft, vU + vec2(e.x, -e.y)) + texture2D(uSoft, vU + vec2(-e.x, e.y))) * 0.25; float d = away(texture2D(uDepth, vU).r); c = mix(c, soft.rgb, smoothstep(0.06, 0.4, max(soft.a, clamp((d - uFocus) / d * uLens, 0.0, 1.0)))); }
   float shaft = 0.0; for (int i = 0; i < 4; i++) shaft += texture2D(uShaft, vU + (vec2(float(i & 1), float(i >> 1)) - 0.5) * uTexel * 5.0).r;
@@ -89,7 +106,8 @@ void main() {
 }`;
 
 export interface Lens {
-  resize(w: number, h: number, focusBlur: boolean): void;
+  /** The size the world is drawn at, and the size of the canvas it ends up on. */
+  resize(w: number, h: number, outW: number, outH: number, focusBlur: boolean): void;
   /** Only the top `rows` pixels of the picture are seen: nothing below them is drawn. */
   crop(rows: number, all: number): void;
   render(scene: Scene, camera: Camera & { near: number; far: number }, look: { focus: number; lens: number; sunDir: Vector3; sunTint: Color; sun: number; time: number }): void;
@@ -110,14 +128,15 @@ export function createLens(renderer: WebGLRenderer): Lens {
   const mBlur = make(BLUR, { uHalf: v(half.texture), uTexel: v(new Vector2()), uSize: v(8) });
   const mDown = make(DOWN, { uFrom: v(), uTexel: v(new Vector2()), uCut: v(0) }), mUp = make(UP, { uFrom: v(), uBase: v(), uTexel: v(new Vector2()) });
   const mShaft = make(SHAFTS, { uHalf: v(half.texture), uDepth: v(depth), uSunAt: v(new Vector3()), uAspect: v(1) });
-  const mGrade = make(GRADE, { uScene: v(open.texture), uDepth: v(depth), uClip: v(new Vector2()), uFocus: v(10), uSoft: v(blurred.texture), uBloom: v(ups[0]!.texture), uShaft: v(shaft.texture), uTexel: v(new Vector2()), uSunTint: v(new Color()), uSunAmount: v(0), uAspect: v(1), uBloomAmount: v(0.16), uGrainAt: v(0), uLens: v(0), uDim: v(1) });
+  const mGrade = make(GRADE, { uScene: v(open.texture), uDepth: v(depth), uClip: v(new Vector2()), uFocus: v(10), uSoft: v(blurred.texture), uBloom: v(ups[0]!.texture), uShaft: v(shaft.texture), uTexel: v(new Vector2()), uSunTint: v(new Color()), uSunAmount: v(0), uAspect: v(1), uBloomAmount: v(0.16), uGrainAt: v(0), uLens: v(0), uDim: v(1), uSharp: v(0.1), uStep: v(new Vector2()) });
   const all = [open, half, blurred, shaft, ...downs, ...ups];
   const at = new Vector3(), forward = new Vector3();
   let W = 1, H = 1, focusBlur = true;
   const pass = (m: ShaderMaterial, to: WebGLRenderTarget | null) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(stage, eye); };
   const texel = (m: ShaderMaterial, t: { width: number; height: number }) => (m.uniforms.uTexel!.value as Vector2).set(1 / t.width, 1 / t.height);
   return {
-    resize(w, h, blur) {
+    resize(w, h, outW, outH, blur) {
+      (mGrade.uniforms.uStep!.value as Vector2).set(1 / Math.max(1, outW), 1 / Math.max(1, outH));
       W = Math.max(2, Math.floor(w)); H = Math.max(2, Math.floor(h)); focusBlur = blur;
       const n = (k: number) => [Math.max(2, Math.ceil(W / k)), Math.max(2, Math.ceil(H / k))] as const;
       open.setSize(W, H); half.setSize(...n(2)); blurred.setSize(...n(2)); shaft.setSize(...n(4));

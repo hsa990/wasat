@@ -12,10 +12,10 @@ import { buildModels, inSlices, DOORS, GLASS_Y, HOUSE, LANTERN_SCALE, REST, WALK
 import * as glsl from "./shaders";
 import { clamp, filmEmber, filmFeeling, filmLid, filmChild, filmMeet, filmParents, filmPose, filmStill, filmSway, filmTod, forward, lookFor, placeFor, smooth, staticPose, STORY_WALK, visit, type MutablePose, type Place, type Pose } from "./shots";
 
-export interface Stats { calls: number; triangles: number; dpr: number; fps: number; avgFrameMs: number; running: boolean; eye: number[]; lantern: number[] }
+export interface Stats { calls: number; triangles: number; dpr: number; scale: number; fps: number; avgFrameMs: number; running: boolean; eye: number[]; lantern: number[] }
 export interface World { setActive(on: boolean): void; stats(): Stats; dispose(): void }
 /** `onReady` is told how long the picture takes to appear. `bleed` draws that much more above and below the frame, for the poster. */
-interface Options { bleed?: number; /** A camera of its own, for the pictures on the doors. */ pose?: Pose; /** The free part of the picture, in place of the one the page leaves, for tests/poster/stills.mjs. */ region?: { l: number; t: number; w: number; h: number }; onReady(ms: number): void; onLost(): void; onRestored(): void; onTooSlow(): void }
+interface Options { bleed?: number; /** Dots per unit to draw the world at, whatever the screen: for the picture tools. */ scale?: number; /** A camera of its own, for the pictures on the doors. */ pose?: Pose; /** The free part of the picture, in place of the one the page leaves, for tests/poster/stills.mjs. */ region?: { l: number; t: number; w: number; h: number }; onReady(ms: number): void; onLost(): void; onRestored(): void; onTooSlow(): void }
 /** How far a house moves in close shots: enough to clear the picture on very wide windows too. */
 const ASIDE = 9;
 /** Seconds the letter takes to fold and drop into the lantern (components/child/flight.ts). The lid shuts on it then. */
@@ -82,7 +82,7 @@ function* grainTexture(): Slices<DataTexture> {
     data[i] = clamp(0.5 + (c - 0.5) * 1.6) * 255; data[i + 1] = clamp(0.5 - dx * 4) * 255; data[i + 2] = clamp(0.5 - dy * 4) * 255;
     data[i + 3] = (sample(x, y, layers[0]!) * 0.65 + sample(x, y, layers[1]!) * 0.35) * 255;
   }
-  const t = new DataTexture(data, n, n); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  const t = new DataTexture(data, n, n); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
 
@@ -209,10 +209,15 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   /** The film and the flight use the whole window; a phone on its side then has the wide picture, as its captions do. */
   const whole = () => dir.shot === "film" || dir.shot === "still" || dir.shot === "travel" || dir.shot === "feelings";
 
-  /* ---------- quality: only ever steps down, so it cannot oscillate ---------- */
+  /* ---------- quality: the canvas always has the screen's own pixels; only the size the world is drawn at inside it changes ---------- */
   let tier = 0, slow = 0, frames = 0, spent = 0, ema = 16.7, fps = 0, drawn = 0, fpsAt = 0, holdUntil = 0;
-  const tiers = () => { const d = window.devicePixelRatio || 1; /* Drawn larger than the screen where that is cheap, which smooths every edge; never more than this many pixels in all. */
-    const most = Math.sqrt(5.6e6 / Math.max(1, W * H)); return [Math.max(Math.min(d, 1), Math.min(2, Math.max(d, 1.5), most)), Math.min(Math.max(d, 1), 1.25), Math.min(d, 1)]; };
+  /** The drop now being tried, the pace the browser keeps whatever is drawn, and how long all has been well. */
+  let trial: { tier: number; avg: number } | null = null, pace = 0, well = 0, raised = 0;
+  const density = () => Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const tiers = () => { const d = density(); if (opt.scale) return [opt.scale, opt.scale, opt.scale];
+    /* Ordinary screens: drawn larger than the screen where that is cheap, which smooths every edge. Fine phone screens: nearly all of it, and never under half. Never more than this many pixels in all. */
+    const most = Math.sqrt(5.6e6 / Math.max(1, W * H)), best = Math.max(1, Math.min(Math.max(1.5, Math.min(d, 2.4)), most));
+    return [best, Math.min(best, Math.max(d * 0.63, 1.25)), Math.min(best, Math.max(d * 0.5, 1))]; };
   const dpr = () => tiers()[tier]!;
   const lower = () => { const t = tiers(), now = t[tier]!; while (tier < 2 && t[tier]! >= now) tier++; };
 
@@ -513,13 +518,22 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   const view = { focus: 20, lens: 0, sunDir: SUN_DIR, sunTint: new Color(), sun: 1, time: 0 };
   function render() { if (disposed || lost || W < 2 || H < 2) return; pushUniforms(); if (u.uAside.value.distanceTo(shadowAt) > 0.02 || shadowSara !== (dir.shot === "film")) drawShadow(); renderer.info.reset(); lens.render(root, camera, view); drawn++; }
 
-  /** One second of frames at a time. Two slow seconds lower the resolution; two hopeless ones at the lowest end the 3D for good. */
+  /** One second of frames at a time. Two slow seconds draw the world smaller. If that does not help, size was not the reason (a phone saving battery holds every page at 30 frames a second),
+      so the full size comes back and that pace counts as normal. If nothing helps and it is hopeless, the pictures take over. A drop that is no longer needed is taken back, twice at most. */
   function judge(avg: number, now: number) {
-    frames = spent = 0; const t = tiers(), lowest = t[tier]! <= t[2]!, limit = lowest ? 60 : 23;
-    slow = avg > limit ? slow + (!lowest && avg > 60 ? 2 : 1) : 0; if (slow < 2) return;
-    slow = 0; if (lowest) { dispose(); opt.onTooSlow(); return; }
-    if (avg > 60) tier = 2; else lower();
-    holdUntil = now + 600; resize();
+    frames = spent = 0;
+    const set = (to: number) => { tier = to; slow = well = 0; holdUntil = now + 600; resize(); };
+    if (trial) {
+      const was = trial; trial = null;
+      if (avg > was.avg * 0.85) { if (avg <= 60) { pace = avg; set(was.tier); return; } tier = 2; slow = Math.max(slow, 1); }
+    }
+    const t = tiers(), lowest = t[tier]! <= t[2]!, limit = lowest ? 60 : Math.max(23, pace * 1.35);
+    slow = avg > limit ? slow + (!lowest && avg > 60 ? 2 : 1) : 0; well = avg < Math.max(18.5, pace * 1.1) ? well + 1 : 0;
+    if (tier > 0 && well >= 12 && raised < 2) { raised++; set(tier - 1); return; }
+    if (slow < 2) return;
+    if (lowest) { dispose(); opt.onTooSlow(); return; }
+    trial = { tier, avg }; if (avg > 60) tier = 2; else lower();
+    set(tier);
   }
   function loop(now: number) {
     raf = requestAnimationFrame(loop);
@@ -546,7 +560,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight; if (w < 2 || h < 2) return;
     const crossed = (w < 900) !== (W < 900), was = W; W = w; H = h;
-    renderer.setPixelRatio(dpr()); renderer.setSize(W, H, false); lens.resize(W * dpr(), H * dpr(), tier < 2); u.uPx.value = dpr();
+    renderer.setPixelRatio(density()); renderer.setSize(W, H, false); lens.resize(W * dpr(), H * dpr(), canvas.width, canvas.height, tier < 2); u.uPx.value = dpr();
     sheetTop = sheet ? sheet.offsetTop : 0; strip = H; cut(H); crop(); aim(); for (const q of [cam.rl, cam.rt, cam.rw, cam.rh, cam.dist, cam.fov]) q.snap(); if (crossed || was < 2) camAll.forEach((q) => q.snap());
     if (ready && allowed()) render();
   }
@@ -561,9 +575,9 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   on(osCalm, "change", calmChanged); off.push(motion.subscribe(calmChanged));
   spots.changed = () => { if (ready && calm() && !disposed) render(); }; off.push(() => { spots.changed = null; });
   on(window, "pointermove", (e: PointerEvent) => { if (!hover.matches || calm()) return; pointer.x = e.clientX; pointer.y = e.clientY; s.px.g = -(e.clientX / window.innerWidth - 0.5) * 0.05; s.py.g = (e.clientY / window.innerHeight - 0.5) * 0.022; }, { passive: true });
-  let density: MediaQueryList | null = null;
-  const watchDensity = () => { density?.removeEventListener("change", watchDensity); density = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); density.addEventListener("change", watchDensity); if (ready) resize(); };
-  watchDensity(); off.push(() => density?.removeEventListener("change", watchDensity));
+  let dots: MediaQueryList | null = null;
+  const watchDensity = () => { dots?.removeEventListener("change", watchDensity); dots = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); dots.addEventListener("change", watchDensity); if (ready) resize(); };
+  watchDensity(); off.push(() => dots?.removeEventListener("change", watchDensity));
   const observer = new ResizeObserver(resize); observer.observe(host); off.push(() => observer.disconnect(), () => sheets.disconnect());
 
   function dispose() {
@@ -573,7 +587,7 @@ export async function createWorld(host: HTMLElement, canvas: HTMLCanvasElement, 
   const api: World = {
     setActive(v) { if (active === v) return; active = v; canvas.style.visibility = v ? "visible" : "hidden"; if (v) { if (ready) { resize(); wake(); } } else { lanternAt.on = false; sleep(); } },
     /** The page hides the picture: finish the move in progress, then hold the last frame. */
-    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), fps: running ? fps : 0, avgFrameMs: Math.round(ema * 10) / 10, running, eye: camera.position.toArray(), lantern: pos.toArray() }),
+    stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, dpr: renderer.getPixelRatio(), scale: Math.round(dpr() * 100) / 100, fps: running ? fps : 0, avgFrameMs: Math.round(ema * 10) / 10, running, eye: camera.position.toArray(), lantern: pos.toArray() }),
     dispose,
   };
 

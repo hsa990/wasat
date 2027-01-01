@@ -21,25 +21,19 @@
 @media (max-height: 520px) { .beat { padding-bottom: 28px; } .beat p { font-size: clamp(1.375rem, 7svh, 2rem); } }
 /* The word opens to make room. Its kashida, the stroke Arabic uses to stretch a word, is the space between the two houses,
    so the stroke (not the letters) is what sits on the centre line of the picture. */
-@property --wasat-rest { syntax: "<number>"; inherits: true; initial-value: 0.95; }
 /* The word is made of light, like the voice in the lantern, so evening gathers behind it. */
 .title { color: #fff7e8; align-content: start; padding: max(132px, 17svh) 16px 40px; }
 /* On a layer of its own: otherwise the opening word repaints it, which held the first scroll for 200 ms. */
 .title::before { content: ""; position: absolute; z-index: -1; inset: 0; will-change: transform; background: linear-gradient(rgb(30 20 76 / 0.94), rgb(52 30 98 / 0.88) 24%, rgb(78 40 108 / 0.74) 37%, rgb(150 74 110 / 0) 56%); }
-.word { --open: 0; --base: 1.035em; --rest: 0.95; --spread: 0; --wasat-rest: var(--rest); --gap: calc(var(--wasat-rest) + var(--open) * var(--spread)); position: relative; inset-inline-start: -0.3em; display: inline-flex; align-items: baseline; font-size: clamp(3.75rem, 21vw, 6.5rem); line-height: 1.32; font-weight: 600; white-space: nowrap; }
-.right, .left, .kashida, .glow { display: inline-block; }
-.right { transform: translateX(calc(var(--gap) * 0.5em)); }
-.left { transform: translateX(calc(var(--gap) * -0.5em)); }
-.kashida, .glow { width: 1em; height: 0.139em; margin-inline: -0.5em; transform: scaleX(calc(var(--gap) + 0.12)); }
-/* Lit from inside: ivory at the top, lantern gold at the foot of the letters. The glow is a second copy behind, so it never dulls a join. */
-.right, .left { position: relative; -webkit-text-fill-color: transparent; }
-.right::after, .left::after { content: attr(data-w); position: absolute; inset: 0; background: linear-gradient(#fffdf7 calc(var(--base) - 0.7em), #fff3da calc(var(--base) - 0.139em), #ffd48a var(--base), #ffbf5e calc(var(--base) + 0.24em)); background-clip: text; }
-.right::before, .left::before { content: attr(data-w); position: absolute; z-index: -1; inset: 0; text-shadow: 0 0 0.05em rgb(255 214 140 / 0.75), 0 0 0.2em rgb(255 176 84 / 0.6), 0 0 0.55em rgb(255 140 84 / 0.5); }
-/* Every glow lies behind and the stroke lies on top, so the three pieces read as one. */
-.kashida { position: relative; z-index: 1; }
-.glow { position: relative; z-index: -1; box-shadow: 0 0 0.05em rgb(255 214 140 / 0.75), 0 0 0.2em rgb(255 176 84 / 0.6), 0 0 0.55em rgb(255 140 84 / 0.5); }
-.kashida::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#fff3da, #ffd48a); }
-.glow::before { content: ""; position: absolute; inset: -0.42em 0; background: radial-gradient(closest-side, rgb(255 196 110 / 0.62), rgb(255 160 90 / 0.24) 45%, rgb(255 150 90 / 0)); }
+.word { --base: 1.035em; --rest: 0.95; --gap: 0; position: relative; display: inline-block; width: 2.544em; height: calc(var(--lh) * 1em); font-size: clamp(3.75rem, 21vw, 6.5rem); --lh: 1.32; line-height: 1; vertical-align: top; }
+/* One vector outline (word.ts), lit from inside: ivory at the top, lantern gold at the foot. It is redrawn as it opens, never scaled, so it has no joins and stays sharp on every screen. */
+.outline, .halo, .halo svg { position: absolute; left: 0; top: 0; width: 2.544em; height: 1em; overflow: visible; }
+.outline { z-index: 1; top: calc(var(--base) - 1em); }
+.halo { z-index: -1; top: calc(var(--base) - 1em); }
+.near { filter: blur(0.025em); fill: rgb(255 214 140 / 0.75); } .mid { filter: blur(0.1em); fill: rgb(255 176 84 / 0.6); } .far { filter: blur(0.26em); fill: rgb(255 140 84 / 0.5); }
+/* The stroke between the houses: its warm middle lies behind the word, and the spark crosses in front. */
+.kashida { position: absolute; z-index: 2; left: calc(0.97em - 0.5em); top: calc(var(--base) - 0.139em); width: 1em; height: 0.139em; transform: scaleX(calc(var(--gap) + 0.12)); }
+.word::before { content: ""; position: absolute; z-index: -2; left: 0.47em; top: calc(var(--base) - 0.559em); width: 1em; height: 0.979em; transform: scaleX(calc(var(--gap) + 0.12)); background: radial-gradient(closest-side, rgb(255 196 110 / 0.4), rgb(255 160 90 / 0.16) 45%, rgb(255 150 90 / 0)); }
 /* One spark crosses from house to house as the word opens. */
 .spark { position: absolute; z-index: 1; inset: 0; opacity: 0; background: radial-gradient(closest-side, #fff 10%, rgb(255 255 255 / 0)); }
 .title p { padding: 0; max-width: none; line-height: 1.35; font-weight: 500; font-size: clamp(1.375rem, 2.7vw, 2.5rem); text-shadow: 0 0 0.9em rgb(255 176 96 / 0.55); }
@@ -49,8 +43,11 @@
   /* Room enough for the promise to stand on the stroke, inside the word. */
   .title { --w: min(16.5vw, 26svh); }
   .title::before { background: linear-gradient(rgb(30 20 76 / 0.94), rgb(52 30 98 / 0.86) 22%, rgb(84 42 110 / 0.62) 35%, rgb(150 74 110 / 0) 52%); }
-  .word { --rest: 1.7; --base: 0.975em; font-size: var(--w); line-height: 1.2; }
+  .word { inset-inline-start: -0.3em; --rest: 1.7; --base: 0.975em; font-size: var(--w); --lh: 1.2; }
   .title p { font-size: max(1rem, var(--w) * 0.162); margin-top: calc(var(--w) * -0.665); white-space: nowrap; }
+  /* Until the word opens there is no room on the stroke: the promise waits, or stands below it where no script will ever open it. */
+  @media (scripting: enabled) { .track:not([data-live]) .title p { visibility: hidden; } }
+  @media (scripting: none) { .title p { margin-top: 0; } }
 }
 /* Little height, or a large zoom: the word starts under the button, and the promise stands below it at a readable size. */
 @media (max-height: 520px) {
@@ -60,13 +57,11 @@
 }
 @media (max-height: 300px) { .cue { display: none; } }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .word { animation: open 1.6s var(--ease-enter) 250ms backwards; }
-  @keyframes open { from { --wasat-rest: 0; } }
   .title p { animation: settle 600ms var(--ease-enter) 900ms backwards; }
   @keyframes settle { from { opacity: 0; } }
   .spark { animation: cross 1.7s ease-in-out 1.3s; }
   /* The opening waits for the script, so starting the page never swallows it. */
-  .track:not([data-live]) :is(.word, .title p, .spark) { animation-play-state: paused; }
+  .track:not([data-live]) :is(.title p, .spark) { animation-play-state: paused; }
   @keyframes cross { from { opacity: 0; transform: translateX(50%) scaleX(0.3); } 25%, 75% { opacity: 1; } to { opacity: 0; transform: translateX(-50%) scaleX(0.3); } }
 }
 

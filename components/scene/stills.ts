@@ -1,9 +1,11 @@
 import type { Direction, Shot } from "./bus";
 import { staticPose } from "./shots";
 /** Pictures of the 3D world for browsers that cannot draw it. Made by tests/poster/stills.mjs; a new folder name after every redraw, because browsers keep them for a year. */
-export const FOLDER = "/stills/2";
+export const FOLDER = "/stills/3";
 /** The film from progress 0 to 1.25. */
 export const FRAMES = 91;
+/** The same frames at the screen's own resolution: too heavy to play, loaded one at a time where the page comes to rest. */
+export const SHARP = "-sharp";
 export type Sky = "dusk" | "night" | "dawn";
 /** Shots that fill the window; the others leave room for the panel. */
 export const WHOLE = new Set(["feelings", "travel"]);

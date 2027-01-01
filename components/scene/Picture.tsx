@@ -1,5 +1,6 @@
 import { FEELINGS } from "@/lib/feelings";
 import narrow from "./poster-narrow.webp";
+import fine from "./poster-narrow-3x.webp";
 import wide from "./poster-wide.webp";
 import tall from "./poster-tall.webp";
 import css from "./scene.module.css";
@@ -33,7 +34,7 @@ export default function Picture({ poster }: { poster: boolean }) {
       <picture className={css.poster}>
         <source media="(min-width: 900px) and (max-aspect-ratio: 9/7), (min-aspect-ratio: 1/1) and (max-aspect-ratio: 9/7)" srcSet={tall.src} width={tall.width} height={tall.height} />
         <source media="(min-width: 900px), (min-aspect-ratio: 1/1)" srcSet={wide.src} width={wide.width} height={wide.height} />
-        <img src={narrow.src} width={narrow.width} height={narrow.height} alt="" fetchPriority="high" decoding="sync" />
+        <img src={narrow.src} srcSet={`${narrow.src} 2x, ${fine.src} 3x`} width={narrow.width} height={narrow.height} alt="" fetchPriority="high" decoding="sync" />
       </picture>
     )}
     <svg className={css.picture} viewBox="-430 -330 860 440" preserveAspectRatio="xMidYMid meet" focusable="false">

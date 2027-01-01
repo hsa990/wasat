@@ -10,7 +10,7 @@ import type { Stats, World } from "./world";
 
 /** The scene each page of the app opens on. Every other page opens on the first picture of the film. */
 const opening = (path: string) => (path.startsWith("/child") ? "threshold-dusk" : path.startsWith("/parent") ? "support-night" : undefined);
-const IDLE: Stats = { calls: 0, triangles: 0, dpr: 0, fps: 0, avgFrameMs: 0, running: false, eye: [], lantern: [] };
+const IDLE: Stats = { calls: 0, triangles: 0, dpr: 0, scale: 0, fps: 0, avgFrameMs: 0, running: false, eye: [], lantern: [] };
 declare global { interface Window { __wasat?: { scene: typeof scene; motion: typeof motion; stats: () => Stats } } }
 
 /** Keeps the drawn picture in step with the story without re-rendering React. */
